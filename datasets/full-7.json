@@ -12,7 +12,7 @@
   "people": 25445,
   "households": 17134,
   "campuses": 7,
-  "typicalInstallSeconds": 304,
+  "typicalInstallSeconds": 249,
   "databaseSpaceMegabytes": 14500,
   "checkImages": {
     "$comment": "Only the last 12 months of checks get images, to keep the database a reasonable size.",
