@@ -16,7 +16,6 @@
 //
 
 using System.Collections.Concurrent;
-using System.Diagnostics;
 
 using RockSampleData.Loader.Database;
 using RockSampleData.Loader.Generation;
@@ -69,11 +68,14 @@ namespace RockSampleData.Loader.Loading
             }
 
             var payee = OrganizationName();
-            var timer = Stopwatch.StartNew();
             var renderer = new CheckImageRenderer( _files );
             var images = new ConcurrentDictionary<int, (byte[] Front, byte[] Back)>();
-            Parallel.ForEach( selected, check => images[check.TransactionId] = renderer.Render( ImageData( check, payee ) ) );
-            _db.Log.Write( $"  Drew {selected.Count:N0} checks (front and back) in {timer.ElapsedMilliseconds:N0} ms" );
+            using ( _db.Log.TimePart( "Draw check images" ) )
+            {
+                Parallel.ForEach( selected, check => images[check.TransactionId] = renderer.Render( ImageData( check, payee ) ) );
+            }
+
+            _db.Log.Write( $"  Drew {selected.Count:N0} checks (front and back)" );
 
             var fileTypeId = _db.RequireIdByGuid( "BinaryFileType", TransactionImageFileTypeGuid );
             var storageTypeId = Convert.ToInt32( _db.Scalar( "SELECT [StorageEntityTypeId] FROM [BinaryFileType] WHERE [Id] = @Id", RockDatabase.P( "@Id", fileTypeId ) ) );

@@ -152,6 +152,7 @@ namespace RockSampleData.Loader.Loading
             }
 
             writer.Finish();
+            _db.Log.WritePart( "Bulk email copies", writer.CopyMilliseconds );
             var personChanges = WritePersonChanges( planner, emailPeople );
 
             _db.Log.Write( $"  Bulk email: {writer.Communications:N0} sends to {writer.Recipients:N0} recipients, {delivered:N0} delivered and {opened:N0} opened ({( delivered == 0 ? 0 : 100.0 * opened / delivered ):N1}%), {writer.Interactions:N0} opens and clicks" );

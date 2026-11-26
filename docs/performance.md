@@ -7,13 +7,15 @@ Where a load's time and disk space go, and what could make Full 7 install faster
 The loader times every load step, and the parts of its largest steps, with the wall clock. It reports each timing through its normal progress reporting, so the loader CLI prints them and Rock's installer gets them too:
 
 - **Steps.** Each step ends with a line such as `  (4,412 ms)`.
-- **Parts of a step.** People, Attendance, Giving, and Communications time their pieces, such as `  (Bulk email: 75,712 ms)`.
+- **Parts of a step.** Every step that takes more than about 5 seconds in Full 7 times its pieces, such as `  (Bulk email: 54,512 ms)`. Bulk email reports how long its copies took (`Bulk email copies`), and Rock metrics splits Insights into setting the people as of each run, Rock's SQL, and rolling back.
 - **Bulk copies and index rebuilds.** After the last step, one line for each bulk copy (table, rows, and time) and each index rebuild.
 - **Commit and total.** The commit, then `Done in ... ms.`
 
 Each report that carries a timing has a `Timing` object (see [Using the library](../loader/README.md#using-the-library)). The [verify tool](../verify/README.md#receipts-and-the-publishing-gate) saves every timing in each receipt's `load` section. It also samples the database's used data and log space once a second, and records the file growths SQL Server's default trace saw. So every verify run leaves a record, and a slower load shows up in its receipt.
 
 Timing only reads the clock. It never changes what is loaded.
+
+To time a load the way a church installs, use the loader CLI's `--no-checks`. Rock's installer block runs no Cast expectations and none of the checks that run Rock's procedures inside the load, and the CLI and verify run them all, which adds about 48 seconds to Full 7.
 
 ## After the speed pass
 

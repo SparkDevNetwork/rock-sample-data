@@ -222,6 +222,7 @@ VALUES ( @Name, @Data, @ClientType, @Os, @Application, NEWID(), GETDATE(), GETDA
         /// </summary>
         public void Flush()
         {
+            _copying.Start();
             _db.BulkInsert( "Communication", _communications, keepIdentity: true );
             _db.BulkInsert( "InteractionComponent", _components, keepIdentity: true );
             _db.BulkInsert( "CommunicationRecipient", _recipients, keepIdentity: true );
@@ -232,7 +233,16 @@ VALUES ( @Name, @Data, @ClientType, @Os, @Application, NEWID(), GETDATE(), GETDA
             {
                 table.Rows.Clear();
             }
+
+            _copying.Stop();
         }
+
+        private readonly System.Diagnostics.Stopwatch _copying = new System.Diagnostics.Stopwatch();
+
+        /// <summary>
+        /// The wall-clock milliseconds this writer has spent copying its rows to the database.
+        /// </summary>
+        public long CopyMilliseconds => _copying.ElapsedMilliseconds;
 
         private int NextId( string table ) => Convert.ToInt32( _db.Scalar( $"SELECT ISNULL( MAX( [Id] ), 0 ) + 1 FROM [{table}]" ) );
 

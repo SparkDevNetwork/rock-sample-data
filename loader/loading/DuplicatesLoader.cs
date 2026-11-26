@@ -15,7 +15,6 @@
 // </copyright>
 //
 
-using System.Diagnostics;
 
 using RockSampleData.Loader.Database;
 using RockSampleData.Loader.Generation;
@@ -91,11 +90,22 @@ namespace RockSampleData.Loader.Loading
         /// </summary>
         public void Load( PeopleLoader people, CastDuplicatesFile duplicates )
         {
-            DateCrowdDuplicates( duplicates, people );
-            WriteMerges( duplicates.Merges, people );
-            RunFinder();
-            WriteDecisions( duplicates.Pairs, people );
-            WriteMergeRequests( duplicates.MergeRequests, people );
+            using ( _db.Log.TimePart( "Duplicate dates and merges" ) )
+            {
+                DateCrowdDuplicates( duplicates, people );
+                WriteMerges( duplicates.Merges, people );
+            }
+
+            using ( _db.Log.TimePart( "Rock's duplicate finder" ) )
+            {
+                RunFinder();
+            }
+
+            using ( _db.Log.TimePart( "Decisions and merge requests" ) )
+            {
+                WriteDecisions( duplicates.Pairs, people );
+                WriteMergeRequests( duplicates.MergeRequests, people );
+            }
 
             var listed = Convert.ToInt32( _db.Scalar( "SELECT COUNT(*) FROM [PersonDuplicate] WHERE [ConfidenceScore] > @Minimum AND [IsConfirmedAsNotDuplicate] = 0 AND [IgnoreUntilScoreChanges] = 0", P( "@Minimum", FinderListMinimum ) ) );
             _db.Log.Write( $"  Pairs the Duplicate Finder lists (confidence above {FinderListMinimum:N0}, not decided): {listed:N0}" );
@@ -252,7 +262,6 @@ END",
         /// </summary>
         private void RunFinder()
         {
-            var timer = Stopwatch.StartNew();
             using ( var command = _db.CreateCommand( "EXEC [dbo].[spCrm_PersonDuplicateFinder]" ) )
             {
                 command.CommandTimeout = FinderTimeoutSeconds;
@@ -260,7 +269,7 @@ END",
             }
 
             var pairs = _db.Execute( "UPDATE [PersonDuplicate] SET [ForeignKey] = @ForeignKey WHERE [ForeignKey] IS NULL", P( "@ForeignKey", _foreignKey ) );
-            _db.Log.Write( $"  Rock's duplicate finder: {pairs:N0} pairs scored ({timer.ElapsedMilliseconds:N0} ms)" );
+            _db.Log.Write( $"  Rock's duplicate finder: {pairs:N0} pairs scored" );
         }
 
         /*

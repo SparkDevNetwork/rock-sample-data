@@ -36,6 +36,7 @@ dotnet run -- --package ../packages/core-1.zip --connection "Server=localhost;Da
 | `--giving-parity` | Loads nothing. The release-time parity test: after Rock's own Giving Automation job has run on a loaded database, compares what Rock wrote with the loader's port (see [validation/](../validation/README.md#rock-version-guard)). Use with `--dataset` or `--package`. |
 | `--login-password <password>` | Loads logins, every one with this password, hashed the way Rock's Database login does (see [How logins load](#how-logins-load)). Without it, no logins load. |
 | `--dry-run` | Do everything, then roll it all back. |
+| `--no-checks` | Loads the way Rock's installer block does: no Cast expectations, and none of the checks that run Rock's procedures inside the load (the refund, eRA, and peer network checks). Use it to measure install time and disk space. Without it, the CLI runs them all, as verify does. |
 
 The whole load runs in one transaction, so a failure leaves nothing behind. Every inserted row carries `ForeignKey = SampleData:<dataset>`, except `Metaphone`, `PersonAliasPersonalization`, and `PeerNetwork` rows, which have no such column (see [How people load](#how-people-load), [Adaptive messages](#adaptive-messages), and [Peer network](#peer-network)). Rock's own procedures write some rows during a load, such as Family Analytics' counts, and the load gives this dataset's people's rows its ForeignKey after. Rock's duplicate finder procedure writes the `PersonDuplicate` rows, and the loader then gives them the ForeignKey too (see [Duplicates](#duplicates)).
 
@@ -309,10 +310,10 @@ Each verify receipt records its load's space too (`load.space`), but it reads hi
 
 The earlier measurements used a copy of `RockSample-base`, and each install time was about a second longer there. No load finishes on that database now. It is an older Rock whose Create Pledge page has Rock's Obsidian Pledge Entry block in place of block `4898B608-4A08-4C1B-97A7-0500D708B5D2`, the one the campaign setup points at. The shorter times come from the base, not the loader, because the campaign only adds a few statements to the configuration step.
 
-When a change to the data moves a number past 2%, measure again and update the card. Load the package through the library into a fresh copy of the trusted base, with `IsCastExpectationsChecked` off, then read each file's size from `sys.database_files`. The loader CLI always turns the Cast expectations on, so a CLI load reads like a receipt:
+When a change to the data moves a number past 2%, measure again and update the card. Load the package with the loader CLI's `--no-checks` into a fresh copy of the trusted base, then read each file's size from `sys.database_files`. `--no-checks` turns `IsCastExpectationsChecked` off, as Rock's block does. Without it, a CLI load runs every check and reads like a receipt:
 
 ```
-rock-sample-data-load --package core-1.zip --connection "<a fresh copy of RockSampleVerify-base>" --check-images --rock C:\Development\Rock-21
+rock-sample-data-load --package core-1.zip --connection "<a fresh copy of RockSampleVerify-base>" --check-images --no-checks --login-password <any password> --rock C:\Development\Rock-21
 ```
 
 Copy the base by backup and restore while holding a shared `sp_getapplock` on its name, the lock the verify tool takes, so the copy never catches the base while verify rebuilds it.

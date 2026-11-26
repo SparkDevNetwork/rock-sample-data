@@ -15,6 +15,7 @@
 // </copyright>
 //
 
+using System.Diagnostics;
 using System.Text.RegularExpressions;
 
 using Microsoft.Data.SqlClient;
@@ -77,10 +78,20 @@ WHERE [m].[SourceValueTypeId] = ( SELECT [Id] FROM [DefinedValue] WHERE [Guid] =
             _db.Execute( "CREATE TABLE #RockMetricsFamily ( [GroupId] INT NOT NULL PRIMARY KEY, [At] DATETIME NULL );" );
             _db.Execute( "INSERT INTO #RockMetricsFamily ( [GroupId], [At] )" + FamilyArrivals.Sql, FamilyArrivals.Parameters() );
 
+            // Each run's three pieces are timed and added up over the runs. Timing only reads the clock.
+            var asOf = new Stopwatch();
+            var rockSql = new Stopwatch();
+            var rollback = new Stopwatch();
+            var runs = 0;
             foreach ( var run in metrics.SelectMany( m => m.Runs ).Distinct().OrderBy( r => r ) )
             {
+                runs++;
+                asOf.Start();
                 _db.Save( AsOfSavepoint );
                 SetPeopleAsOf( _db, run, "#RockMetricsFamily" );
+                asOf.Stop();
+
+                rockSql.Start();
                 foreach ( var metric in metrics.Where( m => m.Runs.Contains( run ) ) )
                 {
                     var random = new SeededRandom( $"{_seed}:rock-metric-runs:{metric.Key}:{run:yyyyMMddHHmm}" );
@@ -88,10 +99,18 @@ WHERE [m].[SourceValueTypeId] = ( SELECT [Id] FROM [DefinedValue] WHERE [Guid] =
                     metric.Values.AddRange( RunRockSql( _db, metric.SourceSql, run ).Select( r => new MetricValueRow( run, saved, Stored( r.Value ), r.Entities ) ) );
                 }
 
+                rockSql.Stop();
+
+                rollback.Start();
                 _db.RollbackTo( AsOfSavepoint );
+                rollback.Stop();
             }
 
             _db.Execute( "DROP TABLE #RockMetricsFamily;" );
+            _db.Log.Write( $"  Insights runs: {runs:N0} of {metrics.Count:N0} metrics" );
+            _db.Log.WritePart( "Insights: set people as of each run", asOf.ElapsedMilliseconds );
+            _db.Log.WritePart( "Insights: Rock's SQL", rockSql.ElapsedMilliseconds );
+            _db.Log.WritePart( "Insights: roll back each run", rollback.ElapsedMilliseconds );
             return metrics;
         }
 
