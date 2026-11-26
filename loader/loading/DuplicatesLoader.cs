@@ -15,7 +15,6 @@
 // </copyright>
 //
 
-
 using RockSampleData.Loader.Database;
 using RockSampleData.Loader.Generation;
 using RockSampleData.Loader.Model;
@@ -288,7 +287,8 @@ END",
         /// </summary>
         private void WriteDecisions( List<CastDuplicatePair> pairs, PeopleLoader people )
         {
-            var decided = 0;
+            // One update for every decision. Each pair is two people, so each decision finds its own finder row.
+            var decisions = TableFactory.Create( "First:int", "Second:int", "IsNotDuplicate:bool", "IsIgnored:bool", "DecidedBy:int", "Found:date" );
             foreach ( var pair in pairs.Where( p => p.DecisionValue != DuplicateDecision.Open ) )
             {
                 var when = _dates.Resolve( pair.Decided ).Value;
@@ -298,14 +298,18 @@ END",
                     found = found.AddDays( -1 );
                 }
 
-                decided += _db.Execute( @"
-UPDATE [PersonDuplicate]
-SET [IsConfirmedAsNotDuplicate] = @IsNotDuplicate, [IgnoreUntilScoreChanges] = @IsIgnored, [ModifiedByPersonAliasId] = @DecidedBy, [CreatedDateTime] = @Found
-WHERE ( [PersonAliasId] = @First AND [DuplicatePersonAliasId] = @Second ) OR ( [PersonAliasId] = @Second AND [DuplicatePersonAliasId] = @First )",
-                    P( "@IsNotDuplicate", pair.DecisionValue == DuplicateDecision.NotADuplicate ), P( "@IsIgnored", pair.DecisionValue == DuplicateDecision.Ignored ),
-                    P( "@DecidedBy", people.People[pair.DecidedBy.Guid].AliasId ), P( "@Found", found ),
-                    P( "@First", people.People[pair.People[0].Guid].AliasId ), P( "@Second", people.People[pair.People[1].Guid].AliasId ) );
+                decisions.Rows.Add( people.People[pair.People[0].Guid].AliasId, people.People[pair.People[1].Guid].AliasId, pair.DecisionValue == DuplicateDecision.NotADuplicate,
+                    pair.DecisionValue == DuplicateDecision.Ignored, people.People[pair.DecidedBy.Guid].AliasId, found );
             }
+
+            _db.Execute( "CREATE TABLE #Decisions ( [First] INT NOT NULL, [Second] INT NOT NULL, [IsNotDuplicate] BIT NOT NULL, [IsIgnored] BIT NOT NULL, [DecidedBy] INT NOT NULL, [Found] DATETIME NOT NULL );" );
+            _db.BulkInsert( "#Decisions", decisions, keepIdentity: false );
+            var decided = _db.Execute( @"
+UPDATE [d]
+SET [IsConfirmedAsNotDuplicate] = [x].[IsNotDuplicate], [IgnoreUntilScoreChanges] = [x].[IsIgnored], [ModifiedByPersonAliasId] = [x].[DecidedBy], [CreatedDateTime] = [x].[Found]
+FROM [PersonDuplicate] AS [d]
+INNER JOIN #Decisions AS [x] ON ( [d].[PersonAliasId] = [x].[First] AND [d].[DuplicatePersonAliasId] = [x].[Second] ) OR ( [d].[PersonAliasId] = [x].[Second] AND [d].[DuplicatePersonAliasId] = [x].[First] );
+DROP TABLE #Decisions;" );
 
             _db.Log.Write( $"  Duplicate decisions: {decided:N0} pairs marked Not Duplicate or ignored" );
         }

@@ -35,7 +35,8 @@ namespace RockSampleData.Loader.Loading
         the Person table and two tables beside it, so the loader runs Rock's own SQL for each run, with the people as they
         were then: inside a savepoint it hides the people who had not come yet (decision 347's rule, or born later) by
         marking them deceased, which every Insights query leaves out, and sets each person's age and age bracket to that
-        day's. Then it rolls back to the savepoint. Every other field is today's, since Rock keeps no history of it.
+        day's. The runs go in date order, each worked out from today's values, and after the last one it rolls back to
+        the savepoint. Every other field is today's, since Rock keeps no history of it.
 
         Reason: Rock's own SQL gives each value, with all its rounding and grouping, and only who was here and how old
         they were come from the loader.
@@ -78,17 +79,20 @@ WHERE [m].[SourceValueTypeId] = ( SELECT [Id] FROM [DefinedValue] WHERE [Guid] =
             _db.Execute( "CREATE TABLE #RockMetricsFamily ( [GroupId] INT NOT NULL PRIMARY KEY, [At] DATETIME NULL );" );
             _db.Execute( "INSERT INTO #RockMetricsFamily ( [GroupId], [At] )" + FamilyArrivals.Sql, FamilyArrivals.Parameters() );
 
-            // Each run's three pieces are timed and added up over the runs. Timing only reads the clock.
-            var asOf = new Stopwatch();
+            // Each piece is timed and added up over the runs. Timing only reads the clock.
+            var asOf = Stopwatch.StartNew();
+            KeepPeopleToday( _db );
+            _db.Save( AsOfSavepoint );
+            var indexColumns = CreateInsightsIndex( _db );
+            asOf.Stop();
+
             var rockSql = new Stopwatch();
-            var rollback = new Stopwatch();
             var runs = 0;
             foreach ( var run in metrics.SelectMany( m => m.Runs ).Distinct().OrderBy( r => r ) )
             {
                 runs++;
                 asOf.Start();
-                _db.Save( AsOfSavepoint );
-                SetPeopleAsOf( _db, run, "#RockMetricsFamily" );
+                SetPeopleAsOf( _db, run );
                 asOf.Stop();
 
                 rockSql.Start();
@@ -100,37 +104,98 @@ WHERE [m].[SourceValueTypeId] = ( SELECT [Id] FROM [DefinedValue] WHERE [Guid] =
                 }
 
                 rockSql.Stop();
-
-                rollback.Start();
-                _db.RollbackTo( AsOfSavepoint );
-                rollback.Stop();
             }
 
-            _db.Execute( "DROP TABLE #RockMetricsFamily;" );
-            _db.Log.Write( $"  Insights runs: {runs:N0} of {metrics.Count:N0} metrics" );
+            // Rolling back to the savepoint puts every person back as they are today, and takes the index away.
+            var rollback = Stopwatch.StartNew();
+            _db.RollbackTo( AsOfSavepoint );
+            _db.Execute( "DROP TABLE #RockMetricsToday; DROP TABLE #RockMetricsFamily;" );
+            rollback.Stop();
+
+            _db.Log.Write( $"  Insights runs: {runs:N0} of {metrics.Count:N0} metrics{( indexColumns == 0 ? string.Empty : $", with a working index of {indexColumns} columns on Person" )}" );
             _db.Log.WritePart( "Insights: set people as of each run", asOf.ElapsedMilliseconds );
             _db.Log.WritePart( "Insights: Rock's SQL", rockSql.ElapsedMilliseconds );
-            _db.Log.WritePart( "Insights: roll back each run", rollback.ElapsedMilliseconds );
+            _db.Log.WritePart( "Insights: roll back", rollback.ElapsedMilliseconds );
             return metrics;
         }
 
         /// <summary>
-        /// Sets the Person table as it was on a run's day: people whose family had not come yet, or who were not born yet,
-        /// are marked deceased, and everyone's age and age bracket are that day's. Call it inside a savepoint.
-        /// <paramref name="families"/> is a table of family arrivals, GroupId and At, from <see cref="FamilyArrivals.Sql"/>.
+        /// Keeps each person's values as they are today in #RockMetricsToday, with their family's arrival from
+        /// #RockMetricsFamily (<see cref="FamilyArrivals.Sql"/>), so <see cref="SetPeopleAsOf"/> works out each run's
+        /// values from today's, never from an earlier run's.
         /// </summary>
-        internal static void SetPeopleAsOf( RockDatabase db, DateTime run, string families )
+        internal static void KeepPeopleToday( RockDatabase db )
         {
-            db.Execute( $@"
-UPDATE [p] SET [IsDeceased] = 1
+            db.Execute( @"
+SELECT [p].[Id], [p].[IsDeceased], [p].[Age], [p].[AgeBracket], [p].[BirthDate], [f].[At]
+INTO #RockMetricsToday
 FROM [Person] AS [p]
-LEFT JOIN {families} AS [f] ON [f].[GroupId] = [p].[PrimaryFamilyId]
-WHERE [p].[IsDeceased] = 0 AND ( CAST( [f].[At] AS date ) > @Day OR [p].[BirthDate] > @Day );
-UPDATE [p] SET [Age] = [x].[Age], [AgeBracket] = CASE WHEN [x].[Age] < 6 THEN 1 WHEN [x].[Age] < 13 THEN 2 WHEN [x].[Age] < 18 THEN 3 WHEN [x].[Age] < 25 THEN 4
-    WHEN [x].[Age] < 35 THEN 5 WHEN [x].[Age] < 45 THEN 6 WHEN [x].[Age] < 55 THEN 7 WHEN [x].[Age] < 65 THEN 8 ELSE 9 END
+LEFT JOIN #RockMetricsFamily AS [f] ON [f].[GroupId] = [p].[PrimaryFamilyId];
+ALTER TABLE #RockMetricsToday ADD PRIMARY KEY ( [Id] );" );
+        }
+
+        /*
+            11/25/26 - CLAUDE
+
+            Rock's Insights SQL keeps its filter values in local variables, so SQL Server guesses that about a seventh of
+            the people match, when nearly all do. It then joins four of Person's indexes with hash tables sized for the
+            guess, and they spill to tempdb: the 26 queries took about 2 seconds a run, about 25 seconds for 12 runs. One
+            index that covers what the queries read lets each read Person in one pass, about 0.4 seconds a run. The
+            index lives only inside the load's transaction: the savepoint taken before it is rolled back after the last
+            run, which removes it. Plans change and results do not: every run's rows, in order, hash the same with and
+            without it.
+
+            Reason: Insights took about 32 of Full 7's seconds, and a church's database must end as Rock left it.
+        */
+
+        /// <summary>
+        /// The columns of Person that Rock's Insights SQL filters on.
+        /// </summary>
+        private static readonly string[] InsightsIndexKeys = { "RecordTypeValueId", "RecordStatusValueId", "IsDeceased" };
+
+        /// <summary>
+        /// The other columns of Person that Rock's Insights SQL reads.
+        /// </summary>
+        private static readonly string[] InsightsIndexIncludes = { "PrimaryCampusId", "Guid", "AgeBracket", "Age", "MaritalStatusValueId", "RaceValueId", "Gender",
+            "EthnicityValueId", "ConnectionStatusValueId", "Email", "PrimaryFamilyId", "PhotoId", "IsEmailActive", "BirthDate" };
+
+        /// <summary>
+        /// Creates the working index on Person for the Insights runs, with the columns this Rock has. Call it inside the
+        /// savepoint the runs roll back to. Returns how many columns it covers, or 0 when this Rock lacks a key column.
+        /// </summary>
+        private static int CreateInsightsIndex( RockDatabase db )
+        {
+            var columns = db.Query( "SELECT [name] FROM sys.columns WHERE [object_id] = OBJECT_ID( 'Person' )" ).Select( r => ( string ) r["name"] ).ToHashSet( StringComparer.OrdinalIgnoreCase );
+            if ( !InsightsIndexKeys.All( columns.Contains ) )
+            {
+                return 0;
+            }
+
+            var includes = InsightsIndexIncludes.Where( columns.Contains ).ToList();
+            db.Execute( $"CREATE NONCLUSTERED INDEX [IX_RockSampleData_Insights] ON [Person] ( {string.Join( ", ", InsightsIndexKeys.Select( c => $"[{c}]" ) )} ) INCLUDE ( {string.Join( ", ", includes.Select( c => $"[{c}]" ) )} );" );
+            return InsightsIndexKeys.Length + includes.Count;
+        }
+
+        /// <summary>
+        /// Sets the Person table as it was on a run's day, from each person's values today in #RockMetricsToday: people
+        /// whose family had not come yet, or who were not born yet, are marked deceased, and the age and age bracket of
+        /// everyone born by then are that day's. Only rows whose values change are written, so runs in date order touch
+        /// few rows. Call it inside the savepoint the runs roll back to.
+        /// </summary>
+        internal static void SetPeopleAsOf( RockDatabase db, DateTime run )
+        {
+            db.Execute( @"
+UPDATE [p] SET [IsDeceased] = [x].[IsDeceased], [Age] = [x].[Age], [AgeBracket] = [x].[AgeBracket]
 FROM [Person] AS [p]
-CROSS APPLY ( SELECT DATEDIFF( year, [p].[BirthDate], @Day ) - CASE WHEN DATEADD( year, DATEDIFF( year, [p].[BirthDate], @Day ), [p].[BirthDate] ) > @Day THEN 1 ELSE 0 END AS [Age] ) AS [x]
-WHERE [p].[BirthDate] IS NOT NULL AND [p].[BirthDate] <= @Day;", P( "@Day", run.Date ) );
+INNER JOIN #RockMetricsToday AS [t] ON [t].[Id] = [p].[Id]
+CROSS APPLY ( SELECT CASE WHEN [t].[BirthDate] IS NOT NULL AND [t].[BirthDate] <= @Day
+    THEN DATEDIFF( year, [t].[BirthDate], @Day ) - CASE WHEN DATEADD( year, DATEDIFF( year, [t].[BirthDate], @Day ), [t].[BirthDate] ) > @Day THEN 1 ELSE 0 END END AS [AgeOn] ) AS [a]
+CROSS APPLY ( SELECT
+    CASE WHEN [t].[IsDeceased] = 0 AND ( CAST( [t].[At] AS date ) > @Day OR [t].[BirthDate] > @Day ) THEN CAST( 1 AS bit ) ELSE [t].[IsDeceased] END AS [IsDeceased],
+    CASE WHEN [a].[AgeOn] IS NULL THEN [t].[Age] ELSE [a].[AgeOn] END AS [Age],
+    CASE WHEN [a].[AgeOn] IS NULL THEN [t].[AgeBracket] WHEN [a].[AgeOn] < 6 THEN 1 WHEN [a].[AgeOn] < 13 THEN 2 WHEN [a].[AgeOn] < 18 THEN 3 WHEN [a].[AgeOn] < 25 THEN 4
+        WHEN [a].[AgeOn] < 35 THEN 5 WHEN [a].[AgeOn] < 45 THEN 6 WHEN [a].[AgeOn] < 55 THEN 7 WHEN [a].[AgeOn] < 65 THEN 8 ELSE 9 END AS [AgeBracket] ) AS [x]
+WHERE [p].[IsDeceased] <> [x].[IsDeceased] OR ISNULL( [p].[Age], -1 ) <> ISNULL( [x].[Age], -1 ) OR ISNULL( [p].[AgeBracket], -1 ) <> ISNULL( [x].[AgeBracket], -1 );", P( "@Day", run.Date ) );
         }
 
         /// <summary>

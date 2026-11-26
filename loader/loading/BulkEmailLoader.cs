@@ -118,6 +118,7 @@ namespace RockSampleData.Loader.Loading
             } );
 
             var writer = new EmailWriter( _db, _foreignKey );
+            var waited = _db.BackgroundWaitMilliseconds;
             writer.AddDeviceTypes( clients );
             var senders = Senders( configuration, people );
             var approverAlias = people.People[configuration.Senders.Approver].AliasId;
@@ -153,6 +154,7 @@ namespace RockSampleData.Loader.Loading
 
             writer.Finish();
             _db.Log.WritePart( "Bulk email copies", writer.CopyMilliseconds );
+            _db.Log.WritePart( "Bulk email waiting for copies", _db.BackgroundWaitMilliseconds - waited );
             var personChanges = WritePersonChanges( planner, emailPeople );
 
             _db.Log.Write( $"  Bulk email: {writer.Communications:N0} sends to {writer.Recipients:N0} recipients, {delivered:N0} delivered and {opened:N0} opened ({( delivered == 0 ? 0 : 100.0 * opened / delivered ):N1}%), {writer.Interactions:N0} opens and clicks" );

@@ -198,7 +198,8 @@ UPDATE [Attendance] SET [DidAttend] = 0 WHERE [DidAttend] = 1 AND [StartDateTime
 UPDATE [PrayerRequest] SET [IsActive] = 0 WHERE [IsActive] = 1 AND [CreatedDateTime] > @Run;
 UPDATE [Interaction] SET [Operation] = 'Later' WHERE [Operation] = 'Prayed' AND [InteractionDateTime] > @Run;
 UPDATE [FinancialTransaction] SET [TransactionDateKey] = NULL WHERE [TransactionDateTime] > @Run;", new SqlParameter( "@Run", run ) );
-            RockMetricsLoader.SetPeopleAsOf( db, run, "#RockMetricsFamily" );
+            RockMetricsLoader.KeepPeopleToday( db );
+            RockMetricsLoader.SetPeopleAsOf( db, run );
 
             // Each person's eRA values, as Rock's eRA job had left them by the run. The values Rock saves are text, with
             // the typed copies Rock's SQL reads beside them.

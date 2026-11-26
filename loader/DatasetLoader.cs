@@ -771,6 +771,14 @@ namespace RockSampleData.Loader
             // who is involved enough for a newsletter comes from the attendance and giving plans. Registrations come
             // first, because the Women's Retreat flow's goal names the retreat's registration instance (decision
             // 242).
+            // Check images are drawn in code from the giving plan, so they draw in the background from here, while
+            // Communications plans on one core and copies, and the Check images step writes them.
+            var checkImages = new CheckImageLoader( db, dates, foreignKey, seed, source.Files );
+            if ( parts.Contains( SampleDataPart.CheckImages ) )
+            {
+                checkImages.StartDrawing( giving.CheckGifts, options.CheckImageMonths ?? manifest?.CheckImages?.Months ?? 12 );
+            }
+
             if ( steps.Begin( "Communications" ) )
             {
                 new CommunicationsLoader( db, source, profile, dates, dataset, foreignKey, seed )
@@ -971,8 +979,7 @@ namespace RockSampleData.Loader
             // Scanned check images are the slowest step, so the CLI leaves them out unless asked.
             if ( steps.Begin( "Check images", $"  Skipped ({giving.CheckGifts.Count:N0} check gifts have no images). Turn on check images to draw them." ) )
             {
-                var checkImageMonths = options.CheckImageMonths ?? manifest?.CheckImages?.Months ?? 12;
-                new CheckImageLoader( db, dates, foreignKey, seed, source.Files ).Load( giving.CheckGifts, checkImageMonths, options.CheckImageCopyFolder );
+                checkImages.Load( options.CheckImageCopyFolder );
             }
 
             steps.Finish();

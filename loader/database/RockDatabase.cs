@@ -48,6 +48,82 @@ namespace RockSampleData.Loader.Database
         }
 
         /*
+            11/25/26 - CLAUDE
+
+            Bulk email plans its sends in code on one core, then copies each chunk of rows, and while it copies, the
+            planning waits, and while it plans, the server waits. A copy can run in the background instead, on the same
+            connection and transaction, while the loading thread plans the next chunk. Only one thing may use a
+            connection at a time, so every call from the loading thread first waits for the background work to finish.
+            No caller has to know: code that reads or writes the database after handing off a copy just waits for it.
+            The copies run in the same order with the same rows, so the data is the same. An error in the background
+            work is thrown by the loading thread's next call, and the load rolls back as usual.
+
+            Reason: Overlap planning in code with copying, without changing the rows.
+        */
+
+        private Task _background = Task.CompletedTask;
+
+        /// <summary>
+        /// True on the thread that runs background work, which may use the connection while it runs.
+        /// </summary>
+        private static readonly AsyncLocal<bool> IsBackgroundThread = new AsyncLocal<bool>();
+
+        /// <summary>
+        /// Runs work on this connection in the background, after any background work already running. The loading
+        /// thread's next call to this database waits for it first, and throws its error, if any.
+        /// </summary>
+        public void RunInBackground( Action work )
+        {
+            WaitForBackground();
+            _backgroundStep = Log.CurrentStep;
+            _background = Task.Run( () =>
+            {
+                IsBackgroundThread.Value = true;
+                work();
+            } );
+        }
+
+        /// <summary>
+        /// Waits for the background work, if any, and throws its error. Does nothing on the background thread itself.
+        /// </summary>
+        public void WaitForBackground()
+        {
+            if ( IsBackgroundThread.Value )
+            {
+                return;
+            }
+
+            var task = _background;
+            if ( task.IsCompleted && !task.IsFaulted )
+            {
+                return;
+            }
+
+            _background = Task.CompletedTask;
+            var timer = System.Diagnostics.Stopwatch.StartNew();
+            try
+            {
+                task.GetAwaiter().GetResult();
+            }
+            finally
+            {
+                BackgroundWaitMilliseconds += timer.ElapsedMilliseconds;
+            }
+        }
+
+        /// <summary>
+        /// The wall-clock milliseconds the loading thread has spent waiting for background work.
+        /// </summary>
+        public long BackgroundWaitMilliseconds { get; private set; }
+
+        /// <summary>
+        /// The step that handed off the background work, for its timings. The step can end while the work runs.
+        /// </summary>
+        private string _backgroundStep;
+
+        private string TimingStep => IsBackgroundThread.Value ? _backgroundStep : Log.CurrentStep;
+
+        /*
             10/21/26 - CLAUDE
 
             Two loads started at once could both find a database with no people and both load. An
@@ -64,6 +140,7 @@ namespace RockSampleData.Loader.Database
         /// </summary>
         public bool TryLockLoad()
         {
+            WaitForBackground();
             using var command = new SqlCommand( "sp_getapplock", _connection, _transaction ) { CommandType = CommandType.StoredProcedure };
             command.Parameters.AddWithValue( "@Resource", "RockSampleData.Loader" );
             command.Parameters.AddWithValue( "@LockMode", "Exclusive" );
@@ -80,6 +157,7 @@ namespace RockSampleData.Loader.Database
         /// </summary>
         public void Save( string name )
         {
+            WaitForBackground();
             _transaction.Save( name );
         }
 
@@ -88,6 +166,7 @@ namespace RockSampleData.Loader.Database
         /// </summary>
         public void RollbackTo( string name )
         {
+            WaitForBackground();
             _transaction.Rollback( name );
         }
 
@@ -96,6 +175,7 @@ namespace RockSampleData.Loader.Database
         /// </summary>
         public void Commit()
         {
+            WaitForBackground();
             _transaction.Commit();
             _transaction = null;
         }
@@ -119,6 +199,15 @@ namespace RockSampleData.Loader.Database
         /// </summary>
         public void Rollback()
         {
+            // A rollback must still run when the background work failed, so its error is left to the load's own.
+            try
+            {
+                WaitForBackground();
+            }
+            catch
+            {
+            }
+
             var transaction = _transaction;
             _transaction = null;
             if ( transaction == null )
@@ -227,6 +316,8 @@ namespace RockSampleData.Loader.Database
         /// </summary>
         public void BulkInsert( string table, DataTable rows, bool keepIdentity )
         {
+            WaitForBackground();
+
             // Table locks are safe here: the load is one transaction on a fresh database, and they let SQL Server log less.
             var options = SqlBulkCopyOptions.CheckConstraints | SqlBulkCopyOptions.TableLock | ( keepIdentity ? SqlBulkCopyOptions.KeepIdentity : SqlBulkCopyOptions.Default );
             using var bulk = new SqlBulkCopy( _connection, options, _transaction )
@@ -250,7 +341,7 @@ namespace RockSampleData.Loader.Database
             }
 
             bulk.WriteToServer( rows );
-            Timings.Add( new LoadTiming( LoadTimingKind.BulkCopy, table, Log.CurrentStep, timer.ElapsedMilliseconds, rows.Rows.Count ) );
+            Timings.Add( new LoadTiming( LoadTimingKind.BulkCopy, table, TimingStep, timer.ElapsedMilliseconds, rows.Rows.Count ) );
 
             if ( !_deferredRebuilds.ContainsKey( table ) )
             {
@@ -278,6 +369,7 @@ namespace RockSampleData.Loader.Database
         /// </summary>
         public void DeferIndexRebuild( string table )
         {
+            WaitForBackground();
             _deferredRebuilds[table] = _deferredRebuilds.TryGetValue( table, out var count ) ? count + 1 : 1;
         }
 
@@ -286,6 +378,7 @@ namespace RockSampleData.Loader.Database
         /// </summary>
         public void RebuildDeferredIndexes( params string[] tables )
         {
+            WaitForBackground();
             foreach ( var table in tables )
             {
                 if ( !_deferredRebuilds.TryGetValue( table, out var count ) )
@@ -310,6 +403,7 @@ namespace RockSampleData.Loader.Database
         /// </summary>
         public void RequireIndexesRebuilt()
         {
+            WaitForBackground();
             var tables = _deferredRebuilds.Keys.Concat( _disabledIndexes.Keys ).Distinct( StringComparer.OrdinalIgnoreCase ).ToList();
             if ( tables.Count > 0 )
             {
@@ -377,7 +471,7 @@ namespace RockSampleData.Loader.Database
                 Execute( $"ALTER INDEX [{name}] ON [{table}] REBUILD" );
             }
 
-            Timings.Add( new LoadTiming( LoadTimingKind.IndexRebuild, table, Log.CurrentStep, timer.ElapsedMilliseconds ) );
+            Timings.Add( new LoadTiming( LoadTimingKind.IndexRebuild, table, TimingStep, timer.ElapsedMilliseconds ) );
         }
 
         /// <summary>
@@ -401,6 +495,7 @@ namespace RockSampleData.Loader.Database
         /// </summary>
         public SqlCommand CreateCommand( string sql, params SqlParameter[] parameters )
         {
+            WaitForBackground();
             var command = new SqlCommand( sql, _connection, _transaction )
             {
                 CommandTimeout = CommandTimeoutSeconds
@@ -413,6 +508,14 @@ namespace RockSampleData.Loader.Database
         /// <inheritdoc/>
         public void Dispose()
         {
+            try
+            {
+                WaitForBackground();
+            }
+            catch
+            {
+            }
+
             _transaction?.Dispose();
             _connection.Dispose();
         }

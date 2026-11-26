@@ -62,23 +62,23 @@ namespace RockSampleData.Loader.Loading
         private readonly int _personEntityTypeId;
         private readonly int _historyCategoryId;
 
-        private readonly DataTable _communications = TableFactory.Create( "Id:int", "Name:string", "Subject:string", "CommunicationType:int", "Status:int", "IsBulkCommunication:bool",
+        private DataTable _communications = TableFactory.Create( "Id:int", "Name:string", "Subject:string", "CommunicationType:int", "Status:int", "IsBulkCommunication:bool",
             "SenderPersonAliasId:int", "ReviewerPersonAliasId:int", "ReviewedDateTime:date", "ListGroupId:int", "SegmentCriteria:int", "CommunicationTemplateId:int", "SystemCommunicationId:int", "FromName:string", "FromEmail:string",
             "Message:string", "FutureSendDateTime:date", "SendDateTime:date", "SendDateKey:int", "ExcludeDuplicateRecipientAddress:bool", "CommunicationTopicValueId:int",
             "Guid:guid", "CreatedDateTime:date", "ModifiedDateTime:date", "CreatedByPersonAliasId:int", "ModifiedByPersonAliasId:int", "ForeignKey:string" );
 
-        private readonly DataTable _components = TableFactory.Create( "Id:int", "Name:string", "EntityId:int", "InteractionChannelId:int", "CreatedDateTime:date", "ModifiedDateTime:date", "Guid:guid", "ForeignKey:string" );
+        private DataTable _components = TableFactory.Create( "Id:int", "Name:string", "EntityId:int", "InteractionChannelId:int", "CreatedDateTime:date", "ModifiedDateTime:date", "Guid:guid", "ForeignKey:string" );
 
-        private readonly DataTable _recipients = TableFactory.Create( "Id:int", "CommunicationId:int", "PersonAliasId:int", "Status:int", "StatusNote:string", "MediumEntityTypeId:int",
+        private DataTable _recipients = TableFactory.Create( "Id:int", "CommunicationId:int", "PersonAliasId:int", "Status:int", "StatusNote:string", "MediumEntityTypeId:int",
             "TransportEntityTypeName:string", "SendDateTime:date", "FirstSendAttemptDateTime:date", "DeliveredDateTime:date", "OpenedDateTime:date", "OpenedClient:string",
             "UnsubscribeDateTime:date", "UnsubscribeLevel:int", "Guid:guid", "CreatedDateTime:date", "ModifiedDateTime:date", "ForeignKey:string" );
 
-        private readonly DataTable _sessions = TableFactory.Create( "Id:int", "DeviceTypeId:int", "IpAddress:string", "SessionStartDateKey:int", "Guid:guid", "CreatedDateTime:date", "ModifiedDateTime:date", "ForeignKey:string" );
+        private DataTable _sessions = TableFactory.Create( "Id:int", "DeviceTypeId:int", "IpAddress:string", "SessionStartDateKey:int", "Guid:guid", "CreatedDateTime:date", "ModifiedDateTime:date", "ForeignKey:string" );
 
-        private readonly DataTable _interactions = TableFactory.Create( "InteractionDateTime:date", "Operation:string", "InteractionComponentId:int", "EntityId:int", "PersonAliasId:int", "InteractionSessionId:int",
+        private DataTable _interactions = TableFactory.Create( "InteractionDateTime:date", "Operation:string", "InteractionComponentId:int", "EntityId:int", "PersonAliasId:int", "InteractionSessionId:int",
             "InteractionSummary:string", "InteractionData:string", "InteractionDateKey:int", "Guid:guid", "CreatedDateTime:date", "ModifiedDateTime:date", "ForeignKey:string" );
 
-        private readonly DataTable _history = TableFactory.Create( "IsSystem:bool", "CategoryId:int", "EntityTypeId:int", "EntityId:int", "Caption:string", "RelatedEntityTypeId:int", "RelatedEntityId:int",
+        private DataTable _history = TableFactory.Create( "IsSystem:bool", "CategoryId:int", "EntityTypeId:int", "EntityId:int", "Caption:string", "RelatedEntityTypeId:int", "RelatedEntityId:int",
             "Verb:string", "ChangeType:string", "ValueName:string", "RelatedData:string", "IsSensitive:bool", "Guid:guid", "ForeignKey:string", "CreatedDateTime:date", "ModifiedDateTime:date",
             "CreatedByPersonAliasId:int", "ModifiedByPersonAliasId:int" );
 
@@ -214,35 +214,44 @@ VALUES ( @Name, @Data, @ClientType, @Os, @Application, NEWID(), GETDATE(), GETDA
         public void Finish()
         {
             Flush();
+            _db.WaitForBackground();
             _db.RebuildDeferredIndexes( LargeTables );
         }
 
         /// <summary>
-        /// Writes what is waiting, parents before the rows that point to them.
+        /// Hands what is waiting to a background copy, parents before the rows that point to them, and starts new tables
+        /// for the next chunk. The copy runs while the caller plans the next sends. The database's next call from the
+        /// loading thread waits for it, so nothing reads these rows before they are written.
         /// </summary>
         public void Flush()
         {
-            _copying.Start();
-            _db.BulkInsert( "Communication", _communications, keepIdentity: true );
-            _db.BulkInsert( "InteractionComponent", _components, keepIdentity: true );
-            _db.BulkInsert( "CommunicationRecipient", _recipients, keepIdentity: true );
-            _db.BulkInsert( "InteractionSession", _sessions, keepIdentity: true );
-            _db.BulkInsert( "Interaction", _interactions, keepIdentity: false );
-            _db.BulkInsert( "History", _history, keepIdentity: false );
-            foreach ( var table in new[] { _communications, _components, _recipients, _sessions, _interactions, _history } )
+            var (communications, components, recipients, sessions, interactions, history) = (_communications, _components, _recipients, _sessions, _interactions, _history);
+            _communications = communications.Clone();
+            _components = components.Clone();
+            _recipients = recipients.Clone();
+            _sessions = sessions.Clone();
+            _interactions = interactions.Clone();
+            _history = history.Clone();
+            _db.RunInBackground( () =>
             {
-                table.Rows.Clear();
-            }
-
-            _copying.Stop();
+                var timer = System.Diagnostics.Stopwatch.StartNew();
+                _db.BulkInsert( "Communication", communications, keepIdentity: true );
+                _db.BulkInsert( "InteractionComponent", components, keepIdentity: true );
+                _db.BulkInsert( "CommunicationRecipient", recipients, keepIdentity: true );
+                _db.BulkInsert( "InteractionSession", sessions, keepIdentity: true );
+                _db.BulkInsert( "Interaction", interactions, keepIdentity: false );
+                _db.BulkInsert( "History", history, keepIdentity: false );
+                Interlocked.Add( ref _copyMilliseconds, timer.ElapsedMilliseconds );
+            } );
         }
 
-        private readonly System.Diagnostics.Stopwatch _copying = new System.Diagnostics.Stopwatch();
+        private long _copyMilliseconds;
 
         /// <summary>
-        /// The wall-clock milliseconds this writer has spent copying its rows to the database.
+        /// The wall-clock milliseconds this writer's copies have taken, most of them in the background. Read it after
+        /// <see cref="Finish"/>.
         /// </summary>
-        public long CopyMilliseconds => _copying.ElapsedMilliseconds;
+        public long CopyMilliseconds => Interlocked.Read( ref _copyMilliseconds );
 
         private int NextId( string table ) => Convert.ToInt32( _db.Scalar( $"SELECT ISNULL( MAX( [Id] ), 0 ) + 1 FROM [{table}]" ) );
 
