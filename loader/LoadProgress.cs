@@ -193,6 +193,15 @@ namespace RockSampleData.Loader
         }
 
         /// <summary>
+        /// Reports a piece of the current step that the caller timed itself, such as time added up over many runs, as
+        /// "  (Name: 1,234 ms)". It only reports the clock, so it never changes what loads.
+        /// </summary>
+        public void WritePart( string name, long milliseconds )
+        {
+            WriteTiming( $"  ({name}: {milliseconds:N0} ms)", new LoadTiming( LoadTimingKind.Part, name, CurrentStep, milliseconds ) );
+        }
+
+        /// <summary>
         /// Counts a step as finished.
         /// </summary>
         public void FinishStep()

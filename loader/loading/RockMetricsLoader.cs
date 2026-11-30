@@ -121,18 +121,27 @@ namespace RockSampleData.Loader.Loading
             }
 
             // Total Weekend Attendance adds up the other weekend metrics, so Rock's job runs it last, and so does this.
-            foreach ( var metric in metrics.OrderBy( m => m.Key == WeekendTotalKey ) )
+            using ( _db.Log.TimePart( "Rock's weekly metrics" ) )
             {
-                metric.Values = Values( metric, metrics );
+                foreach ( var metric in metrics.OrderBy( m => m.Key == WeekendTotalKey ) )
+                {
+                    metric.Values = Values( metric, metrics );
+                }
             }
 
             if ( _configuration.Insights != null )
             {
-                metrics.AddRange( LoadInsights() );
+                using ( _db.Log.TimePart( "Insights" ) )
+                {
+                    metrics.AddRange( LoadInsights() );
+                }
             }
 
-            var written = Write( metrics );
-            return (metrics.Count, written);
+            using ( _db.Log.TimePart( "Write metric values" ) )
+            {
+                var written = Write( metrics );
+                return (metrics.Count, written);
+            }
         }
 
         /// <summary>

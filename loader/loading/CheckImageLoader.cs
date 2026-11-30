@@ -16,7 +16,6 @@
 //
 
 using System.Collections.Concurrent;
-using System.Diagnostics;
 
 using RockSampleData.Loader.Database;
 using RockSampleData.Loader.Generation;
@@ -54,26 +53,76 @@ namespace RockSampleData.Loader.Loading
             _files = files;
         }
 
+        /*
+            11/25/26 - CLAUDE
+
+            Drawing check images is work in code, on every core, and it came last, while the database waited. Nothing
+            it draws comes from the database except the church's name, and the checks are planned with the gifts. So
+            the loader works out what each check shows on the loading thread, then draws them on a background thread
+            with a quarter of the processors while the steps before it run, mostly Communications, where the loader
+            plans on one core and the database copies. The Check images step waits for the drawing, then writes the
+            images in the same order with the same Ids. On a church whose SQL Server is its own machine, the drawing costs the
+            database nothing.
+
+            Reason: Drawing took about 9 of Full 7's seconds, all of them on the critical path.
+        */
+
+        private List<CheckGift> _selected;
+        private Task<(ConcurrentDictionary<int, (byte[] Front, byte[] Back)> Images, long Milliseconds)> _drawing;
+
         /// <summary>
-        /// Draws and stores images for check gifts within the given number of months (0 means all of them).
-        /// Copies are also written to <paramref name="copyFolder"/> when one is given.
+        /// Picks the check gifts within the given number of months (0 means all of them), works out what each one
+        /// shows, and starts drawing them on a background thread. <see cref="Load"/> waits for the drawing.
         /// </summary>
-        public void Load( List<CheckGift> checks, int months, string copyFolder )
+        public void StartDrawing( List<CheckGift> checks, int months )
         {
             var cutoff = months > 0 ? _dates.Anchor.AddMonths( -months ) : DateTime.MinValue;
-            var selected = checks.Where( c => c.When >= cutoff ).OrderBy( c => c.TransactionId ).ToList();
+            _selected = checks.Where( c => c.When >= cutoff ).OrderBy( c => c.TransactionId ).ToList();
+            if ( _selected.Count == 0 )
+            {
+                return;
+            }
+
+            var payee = OrganizationName();
+            var inputs = _selected.Select( c => (c.TransactionId, Data: ImageData( c, payee )) ).ToList();
+            var renderer = new CheckImageRenderer( _files );
+            var parallelism = new ParallelOptions { MaxDegreeOfParallelism = Math.Max( 1, Environment.ProcessorCount / 4 ) };
+            _drawing = Task.Run( () =>
+            {
+                var timer = System.Diagnostics.Stopwatch.StartNew();
+                var images = new ConcurrentDictionary<int, (byte[] Front, byte[] Back)>();
+                Parallel.ForEach( inputs, parallelism, input => images[input.TransactionId] = renderer.Render( input.Data ) );
+                return (images, timer.ElapsedMilliseconds);
+            } );
+        }
+
+        /// <summary>
+        /// Waits for the drawing <see cref="StartDrawing"/> started, then stores the images. Copies are also written to
+        /// <paramref name="copyFolder"/> when one is given.
+        /// </summary>
+        public void Load( string copyFolder )
+        {
+            if ( _selected == null )
+            {
+                throw new InvalidOperationException( "Start drawing the check images before loading them." );
+            }
+
+            var selected = _selected;
             if ( selected.Count == 0 )
             {
                 _db.Log.Write( "  No check gifts in range." );
                 return;
             }
 
-            var payee = OrganizationName();
-            var timer = Stopwatch.StartNew();
-            var renderer = new CheckImageRenderer( _files );
-            var images = new ConcurrentDictionary<int, (byte[] Front, byte[] Back)>();
-            Parallel.ForEach( selected, check => images[check.TransactionId] = renderer.Render( ImageData( check, payee ) ) );
-            _db.Log.Write( $"  Drew {selected.Count:N0} checks (front and back) in {timer.ElapsedMilliseconds:N0} ms" );
+            ConcurrentDictionary<int, (byte[] Front, byte[] Back)> images;
+            using ( _db.Log.TimePart( "Wait for the drawing" ) )
+            {
+                var drawn = _drawing.GetAwaiter().GetResult();
+                images = drawn.Images;
+                _db.Log.WritePart( "Draw check images, in the background", drawn.Milliseconds );
+            }
+
+            _db.Log.Write( $"  Drew {selected.Count:N0} checks (front and back)" );
 
             var fileTypeId = _db.RequireIdByGuid( "BinaryFileType", TransactionImageFileTypeGuid );
             var storageTypeId = Convert.ToInt32( _db.Scalar( "SELECT [StorageEntityTypeId] FROM [BinaryFileType] WHERE [Id] = @Id", RockDatabase.P( "@Id", fileTypeId ) ) );

@@ -7,7 +7,7 @@ Where a load's time and disk space go, and what could make Full 7 install faster
 The loader times every load step, and the parts of its largest steps, with the wall clock. It reports each timing through its normal progress reporting, so the loader CLI prints them and Rock's installer gets them too:
 
 - **Steps.** Each step ends with a line such as `  (4,412 ms)`.
-- **Parts of a step.** People, Attendance, Giving, and Communications time their pieces, such as `  (Bulk email: 75,712 ms)`.
+- **Parts of a step.** Every step that takes more than about 5 seconds in Full 7 times its pieces, such as `  (Bulk email: 54,512 ms)`. Bulk email reports how long its copies took (`Bulk email copies`), and Rock metrics splits Insights into setting the people as of each run, Rock's SQL, and rolling back.
 - **Bulk copies and index rebuilds.** After the last step, one line for each bulk copy (table, rows, and time) and each index rebuild.
 - **Commit and total.** The commit, then `Done in ... ms.`
 
@@ -15,11 +15,85 @@ Each report that carries a timing has a `Timing` object (see [Using the library]
 
 Timing only reads the clock. It never changes what is loaded.
 
-## After the speed pass
+To time a load the way a church installs, use the loader CLI's `--no-checks`. Rock's installer block runs no Cast expectations and none of the checks that run Rock's procedures inside the load, and the CLI and verify run them all, which adds about 48 seconds to Full 7.
+
+## The second speed pass
+
+Loader 0.1.0-alpha.20 makes Full 7 install faster without changing a row. Each change was measured inside real loads, and a fingerprint of every table, row counts and a checksum of each column, matched the loads before it (see [How the data was checked](#how-the-data-was-checked)).
+
+1. **Insights with a working index.** Rock's 26 Insights queries keep their filter values in local variables, so SQL Server guesses that about a seventh of the people match, when nearly all do. It joins four of Person's indexes with hash tables sized for that guess, and they spill to tempdb, about 2 seconds a run and 25 seconds for the 12 runs. The load now adds one index on Person that covers what the queries read, inside a savepoint, and rolls back to the savepoint after the last run, which removes it (decision 407). The runs also go forward month by month under that one savepoint, each worked out from today's values, so only the people whose values change are written (decision 374). Every run's rows, in order, hash the same as before.
+2. **Check images drawn in the background.** When Communications starts, the loader works out what each check shows, then draws the checks on a background thread with a quarter of the processors, which leaves the rest to SQL Server when both share a machine and still finishes minutes before it is needed. The Check images step waits for the drawing and writes the images in the same order with the same Ids. Today's step already held all the images in memory at once, about 284 MB for Full 7, before its one copy. Now it holds them for a few minutes, inside Rock's web process during an install.
+3. **A working index for Rock's attendance count procedure.** Family Analytics' attendance procedure looks up each person's check-ins by alias, then reads each one's date and occurrence from the Attendance table itself. The load adds an index with both just before the procedure and drops it right after (decision 407), and the procedure writes the same values.
+4. **One update for the duplicate decisions.** Each of the 43 decisions was its own update, and each scanned the PersonDuplicate table. Now one update joins them all.
+5. **Bulk email copies in the background.** Bulk email plans its sends in code on one core, then copies each chunk. Now each chunk copies on a background thread, on the same connection and transaction, while the loading thread plans the next one. Every other call to the database waits for the copy first, so nothing reads the rows before they are written, and a failed copy fails the load before it commits. The copies run in the same order with the same rows. Planning now hides behind the copies, but the copies run a few seconds slower beside it, so bulk email saves only about 3 seconds.
+
+**Full 7 now installs in about 249 seconds, down from about 283.** Measured on 2026-11-25 with the loader CLI and `--no-checks`, as Rock's installer block loads, on Rock 21.0.2: every part with check images, sample logins, the default seed, and a pinned anchor, each load on a fresh copy of the trusted base. The machine is a 16-core laptop with SQL Server Developer Edition, and other work ran on it, so the loads alternated, before and after, and each pair saw the same noise. These three pairs ran without the Attendance working index (change 3), which saved about 4 more seconds in a test of Rock's procedure alone.
+
+| Pair | Before | After | Saved |
+|---|---:|---:|---:|
+| 1 | 284.8 s | 251.4 s | 33 s |
+| 2 | 282.9 s | 249.1 s | 34 s |
+| 3 | 275.6 s | 233.1 s | 42 s |
+| **Median** | **282.9 s** | **249.1 s** | **34 s** |
+
+Three more loads before the change, not paired, took 309, 274, and 288 seconds. The data and log files after a load came to 14,544 MB before and 14,480 MB after, so the disk an install needs stays at the card's 14,500 MB.
+
+Where the 34 seconds came from, in the part timings: Insights about 21, check images about 10, the duplicate decisions about 4, and bulk email about 3, with a few seconds given back across the other steps.
+
+### Where the time goes now
+
+Medians of the three loads after the change.
+
+| Step | Median seconds | Share |
+|---|---:|---:|
+| **Communications** | **98.3** | **39%** |
+| &nbsp;&nbsp;Bulk email (its copies 40.5, which planning now waits on) | 41.9 | 17% |
+| &nbsp;&nbsp;Rebuild indexes, once for the whole step | 35.3 | 14% |
+| &nbsp;&nbsp;One-to-one | 7.8 | 3% |
+| &nbsp;&nbsp;Flows | 5.5 | 2% |
+| Rock metrics | 20.9 | 8% |
+| &nbsp;&nbsp;Insights (Rock's SQL 4.5) | 9.7 | 4% |
+| &nbsp;&nbsp;Church metrics | 4.8 | 2% |
+| &nbsp;&nbsp;Rock's weekly metrics | 4.0 | 2% |
+| Family analytics | 20.7 | 8% |
+| &nbsp;&nbsp;Rock's count procedures | 16.4 | 7% |
+| Data integrity | 15.0 | 6% |
+| &nbsp;&nbsp;Rock's visit dates procedure | 10.2 | 4% |
+| Attendance | 8.8 | 4% |
+| Serving (about 5 of it rebuilds `Attendance`'s indexes) | 7.6 | 3% |
+| Logins (about 6 of it rebuilds `History`'s indexes) | 7.5 | 3% |
+| Registrations | 7.0 | 3% |
+| Giving | 6.5 | 3% |
+| People | 6.2 | 2% |
+| Duplicates (Rock's duplicate finder 4.5) | 5.3 | 2% |
+| Giving analytics, Steps, Person attributes, Staff homepage, Assessments | 3 to 5 each | |
+| Every other step | under 3 each, 24 in all | |
+| **Total** | **249.1** | |
+
+All bulk copies together took about 76 seconds, and all index rebuilds about 64.
+
+### Tried and dropped
+
+- **Keeping some indexes on during large copies.** An index whose keys get only a few values from a copy, such as ForeignKey, a created-by alias, or a device type, takes the new rows at the end of a few ranges, so keeping it on looked cheap. In a load, the copies took about 50 seconds longer, the rebuilds saved only about 7, and the log grew by about 6.5 GB, because every row is logged into each index that stays on.
+- **An order hint on bulk copies.** Telling SQL Server that rows with their own Ids arrive in Id order could spare it a sort. No copy got faster.
+- **More working indexes for Rock's Family Analytics procedures.** The Attendance index, left in place, made Rock's visit dates procedure slower by about as much as it made the attendance procedure faster, so the load drops it before the visit dates run. An index on AttributeValue made the giving procedure about five times slower.
+- **Running Rock's Insights SQL on a copy of Person.** About twice as fast, but it rewrites Rock's SQL text. The working index is faster and leaves Rock's SQL as Rock wrote it.
+### Standard and Express editions
+
+SQL Server Developer and Enterprise editions use several cores for index builds and rebuilds. Standard edition still runs queries on several cores, but builds and rebuilds indexes on one. Express also runs batch mode on one core. Two estimates, each from loads on a scratch copy of the trusted base:
+
+- **Express-like worst case.** With `ALTER DATABASE SCOPED CONFIGURATION SET MAXDOP = 1` on the scratch database, so every query and rebuild uses one core, the load before the change took 454 seconds, over the 5 minute limit. The index rebuilds, Rock's Insights SQL, the record dates and NCOA queries in Data integrity, Rock's count procedures, and the check images' copy all slowed the most. One load, on a machine with other work. A load after the change was disturbed by that work and is not reported.
+- **Standard-like.** Not measured yet: on 2026-11-25 the machine was busy with other work by then. To measure it, build the loader CLI with `WITH ( MAXDOP = 1 )` added to the loader's index builds and rebuilds, a temporary change, and load before and after on fresh copies of the trusted base. Rebuilds took about 64 seconds of the load on several cores, and about 88 with every query on one core too, so Standard should land between the two estimates.
+
+### How the data was checked
+
+A script read every table of a loaded database: the row count, and for each column a checksum tied to the row's Id and a sum that ignores row order. Two loads of the same package and anchor before the change differ only in random Guids, clock times, password salts, encrypted MICR lines, and Person or image attribute values that store those Guids. The loads after each change matched the loads before it in every other column, check image bytes included. A load before and a load after on Rock 20.0.10 matched the same way.
+
+## The first speed pass
 
 Loader 0.1.0-alpha.15 rebuilds each large table's indexes once instead of after every part that copies into it. Communications defers the rebuilds of `CommunicationRecipient`, `Interaction`, and `InteractionSession` for the whole step, and `History` stays deferred until Logins have written their rows. Deferrals now nest (`RockDatabase.DeferIndexRebuild`), so an email writer's own rebuild only ends its own deferral. A load also fails before it commits if any table's indexes are still off. The rows written are the same, and every foreign key is still checked on every copy.
 
-**Full 7 now loads in about 173 seconds, down from about 238 to 263.** Wall-clock time on the shared test machine swings by 30% or more when other sessions run their own loads. So the fair comparison is paired: three loads of the same package with the loader CLI before the fix (`main`) and three after, alternating, on fresh copies of the trusted base, with check images and no logins.
+**Full 7 then loaded in about 173 seconds, down from about 238 to 263.** Full 7 has grown since, with Rock's metric history, the Data Integrity stories, and more, so see [the second speed pass](#the-second-speed-pass) for today's numbers. Wall-clock time on the shared test machine swings by 30% or more when other sessions run their own loads. So the fair comparison is paired: three loads of the same package with the loader CLI before the fix (`main`) and three after, alternating, on fresh copies of the trusted base, with check images and no logins.
 
 | Pair | Before | After |
 |---|---:|---:|
@@ -38,28 +112,6 @@ The fix saved 75 to 90 seconds in each fair pair, about a third of the load. Ver
 | Data file and log file after the load | 9,160 and 11,336 MB | 5,704 and 7,624 MB |
 
 The peak space fell by about 7 GB, because three of every four rebuild rounds are gone, and under FULL recovery each round logged every row of the indexes it rebuilt.
-
-### Where the time goes now
-
-Medians of the three "after" loads above.
-
-| Step | Median seconds | Share |
-|---|---:|---:|
-| **Communications** | **105.6** | **61%** |
-| &nbsp;&nbsp;Bulk email | 52.6 | 30% |
-| &nbsp;&nbsp;Rebuild indexes (once, for the whole step) | 37.1 | 21% |
-| &nbsp;&nbsp;One-to-one | 8.7 | 5% |
-| &nbsp;&nbsp;Push | 2.7 | 2% |
-| &nbsp;&nbsp;Texts | 2.4 | 1% |
-| Check images | 12.6 | 7% |
-| Serving (about 6 of it rebuilds `Attendance`'s indexes) | 7.6 | 4% |
-| Logins (here, only the `History` rebuild) | 6.6 | 4% |
-| People | 5.8 | 3% |
-| Giving | 5.2 | 3% |
-| Giving analytics | 4.9 | 3% |
-| Attendance | 4.7 | 3% |
-| Every other step | under 3 each | |
-| **Total** | **173.2** | |
 
 ### Loading with the indexes on: tried, and slower
 
@@ -176,15 +228,22 @@ The rest, about 46 seconds, is spread across 17 steps, and none of them takes mo
 
 ## What is left
 
-Full 7 now meets the 2 to 3 minute target. Rough sizes: small is under a day, medium is a few days, large is a week or more. The savings are estimates from the measurements above, not measured.
+Rough sizes: small is under a day, medium is a few days, large is a week or more. The savings are estimates from the part timings of the loads above, not measured.
 
-1. **Fewer communication rows (medium, needs a decision).** Communications still writes about 7 million rows, and bulk email takes about 53 seconds. Sharing one `InteractionSession` among a person's opens and clicks on the same day, and checking whether every "Sent" `History` line is needed, could remove about 2 million rows. That would save roughly 15 to 25 seconds of copying and rebuilding, and a few GB. It changes the data, so it needs a decision and a validation run.
-2. **Plan in parallel (large).** About 46 seconds is planning in code, spread over many steps. Each step plans from earlier steps' results, and every plan must stay seeded, so this is a large change for a modest gain.
+Most of what is left is SQL Server copying and indexing the communication rows, and Rock's own procedures. The ways to cut more change the data, so each needs a decision and a validation run:
 
-Check images are not on this list. They take about 12 seconds, and drawing them already uses every core (see the [loader README](../loader/README.md)).
+1. **Drop the "Sent" History lines (small).** Rock's email transport writes one for every successful send, about 1.4 million of History's 1.7 million rows. Copying History takes about 11 seconds and rebuilding its indexes about 6. Saves about 14 seconds and about 1 GB.
+2. **Email history of 18 months instead of 2 years (small).** About a quarter fewer email rows in the four communication tables. Saves about 19 seconds of copying and rebuilding.
+3. **One InteractionSession per person per day (medium).** Today every open and click gets its own session, 1.9 million of them. Sharing one among a person's opens and clicks on the same day saves about 4 seconds.
+4. **Six months of Insights history instead of 12 (small).** With the working index, Insights takes about 10 seconds, so this saves about 4.
 
-The strategy once promised "under a minute". That would need the row cut above and much more. Full 7 loaded in about 55 seconds before the communications slices, and communications writes about 7 million of its 9.4 million rows.
+Without changing the data:
 
-**Measured on a fast server.** These loads ran on SQL Server 2025 Developer Edition, which has every Enterprise feature. SQL Server rebuilds an index on several cores only in Enterprise and Developer editions. On Standard and Express, which many churches run, each rebuild uses one core, so the index rebuilds (about 50 seconds here) may take longer there.
+5. **Plan in parallel (large).** Planning in code is spread over many steps, and each step plans from earlier steps' results with its own seeded streams. Overlapping more of it with the database, as bulk email now does, is a large change for a few seconds each.
+6. **Rock's own procedures.** Family Analytics' count procedures take about 16 seconds, its visit dates procedure about 10, and the duplicate finder about 4. They are Rock's, and the load runs them as Rock does, so they change only with Rock.
+
+The strategy once promised "under a minute". That would need the row cuts above and much more. Full 7 loaded in about 55 seconds before the communications slices, and communications writes about 7 million of its 9.4 million rows.
+
+**Measured on a fast server.** These loads ran on SQL Server Developer Edition, which has every Enterprise feature. SQL Server rebuilds an index on several cores only in Enterprise and Developer editions. On Standard and Express, which many churches run, each rebuild uses one core. [Standard and Express editions](#standard-and-express-editions) estimates what that costs.
 
 Things the loader should not change: a church's recovery model or file sizes. Pre-growing the files would save about 6 seconds of file growth here, but those are the church's server settings.

@@ -771,6 +771,14 @@ namespace RockSampleData.Loader
             // who is involved enough for a newsletter comes from the attendance and giving plans. Registrations come
             // first, because the Women's Retreat flow's goal names the retreat's registration instance (decision
             // 242).
+            // Check images are drawn in code from the giving plan, so they draw in the background from here, while
+            // Communications plans on one core and copies, and the Check images step writes them.
+            var checkImages = new CheckImageLoader( db, dates, foreignKey, seed, source.Files );
+            if ( parts.Contains( SampleDataPart.CheckImages ) )
+            {
+                checkImages.StartDrawing( giving.CheckGifts, options.CheckImageMonths ?? manifest?.CheckImages?.Months ?? 12 );
+            }
+
             if ( steps.Begin( "Communications" ) )
             {
                 new CommunicationsLoader( db, source, profile, dates, dataset, foreignKey, seed )
@@ -891,16 +899,28 @@ namespace RockSampleData.Loader
             // since a Cast record's date must come before them, and before the attribute value save hook, which fills the
             // workflow values' person columns.
             steps.Begin( "Data integrity" );
-            foreach ( var line in new DataIntegrityLoader( db, source, dates, foreignKey, profile, calendar.HistoryStart ).Load( people, castHouseholdKeys, parts.Contains( SampleDataPart.Photos ) ) )
+            List<string> integrityLines;
+            using ( log.TimePart( "Designed problems and record dates" ) )
+            {
+                integrityLines = new DataIntegrityLoader( db, source, dates, foreignKey, profile, calendar.HistoryStart ).Load( people, castHouseholdKeys, parts.Contains( SampleDataPart.Photos ) );
+            }
+
+            foreach ( var line in integrityLines )
             {
                 log.Write( line );
             }
 
             // Rock's visit dates procedure reads each record's date, so it runs once every record has one (decision 393).
-            log.Write( familyAnalytics.WriteVisitDates() );
+            using ( log.TimePart( "Rock's visit dates procedure" ) )
+            {
+                log.Write( familyAnalytics.WriteVisitDates() );
+            }
 
             // Every part has written its attribute values, so Rock's save hook runs over them once (decision 249).
-            log.Write( $"  Attribute value columns Rock's save hook fills: {AttributeValueHook.Apply( db, foreignKey, dates.Anchor, familyAnalytics.ProcedureAttributeIds ):N0} values set" );
+            using ( log.TimePart( "Rock's attribute value save hook" ) )
+            {
+                log.Write( $"  Attribute value columns Rock's save hook fills: {AttributeValueHook.Apply( db, foreignKey, dates.Anchor, familyAnalytics.ProcedureAttributeIds ):N0} values set" );
+            }
 
             // Rock's duplicate finder runs last, after every person, phone, and address, so the Calculate Person Duplicates
             // job finds nothing new on its first night. The Cast's merges, decisions, and merge requests come with it.
@@ -911,7 +931,11 @@ namespace RockSampleData.Loader
             // records, Rock's visit dates, and the attribute values Rock's save hook filled among them, so it comes after
             // every data step and always runs. The path metrics join the staff homepage block once they exist.
             steps.Begin( "Rock metrics" );
-            reporting.WriteMetrics();
+            using ( log.TimePart( "Church metrics" ) )
+            {
+                reporting.WriteMetrics();
+            }
+
             if ( homepage != null && staffHomepage.PathMetrics && source.Reporting != null )
             {
                 log.Write( $"  Path metrics on the homepage: {homepage.AddPathMetrics( source.Reporting.PathMetrics )}" );
@@ -955,8 +979,7 @@ namespace RockSampleData.Loader
             // Scanned check images are the slowest step, so the CLI leaves them out unless asked.
             if ( steps.Begin( "Check images", $"  Skipped ({giving.CheckGifts.Count:N0} check gifts have no images). Turn on check images to draw them." ) )
             {
-                var checkImageMonths = options.CheckImageMonths ?? manifest?.CheckImages?.Months ?? 12;
-                new CheckImageLoader( db, dates, foreignKey, seed, source.Files ).Load( giving.CheckGifts, checkImageMonths, options.CheckImageCopyFolder );
+                checkImages.Load( options.CheckImageCopyFolder );
             }
 
             steps.Finish();

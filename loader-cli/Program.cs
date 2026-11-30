@@ -24,7 +24,7 @@ using RockSampleData.LoaderCli;
     harnesses. Rock's own installer uses the same loader library.
 
     Usage:
-      rock-sample-data-load --package core-1.zip --connection "<connection string>" [--parts Photos,Giving,...] [--anchor yyyy-MM-dd] [--seed text] [--years 3] [--crowd N] [--check-images] [--check-image-months N] [--check-image-copies <folder>] [--rock <Rock checkout> | --web-config <file>] [--rock-version 21.0.2] [--login-password <password>] [--any-rock] [--dry-run]
+      rock-sample-data-load --package core-1.zip --connection "<connection string>" [--parts Photos,Giving,...] [--anchor yyyy-MM-dd] [--seed text] [--years 3] [--crowd N] [--check-images] [--check-image-months N] [--check-image-copies <folder>] [--rock <Rock checkout> | --web-config <file>] [--rock-version 21.0.2] [--login-password <password>] [--any-rock] [--dry-run] [--no-checks]
       rock-sample-data-load --connection "<connection string>" --calibrate <output file>
       rock-sample-data-load --connection "<connection string>" --package core-1.zip --check-cast [--parts Photos,Giving,...]
       rock-sample-data-load --connection "<connection string>" --giving-parity [--dataset core-1]
@@ -108,7 +108,9 @@ try
         LoginPasswordHash = options.TryGetValue( "login-password", out var loginPassword ) ? HashLoginPassword( loginPassword ) : null,
         IsDryRun = options.ContainsKey( "dry-run" ),
         IsAnyRockVersionAllowed = options.ContainsKey( "any-rock" ),
-        IsCastExpectationsChecked = true
+
+        // --no-checks loads the way Rock's installer block does, for measuring install time and disk space.
+        IsCastExpectationsChecked = !options.ContainsKey( "no-checks" )
     } );
     return 0;
 }

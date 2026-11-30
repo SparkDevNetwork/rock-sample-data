@@ -15,8 +15,6 @@
 // </copyright>
 //
 
-using System.Diagnostics;
-
 using RockSampleData.Loader.Database;
 using RockSampleData.Loader.Generation;
 using RockSampleData.Loader.Model;
@@ -91,11 +89,22 @@ namespace RockSampleData.Loader.Loading
         /// </summary>
         public void Load( PeopleLoader people, CastDuplicatesFile duplicates )
         {
-            DateCrowdDuplicates( duplicates, people );
-            WriteMerges( duplicates.Merges, people );
-            RunFinder();
-            WriteDecisions( duplicates.Pairs, people );
-            WriteMergeRequests( duplicates.MergeRequests, people );
+            using ( _db.Log.TimePart( "Duplicate dates and merges" ) )
+            {
+                DateCrowdDuplicates( duplicates, people );
+                WriteMerges( duplicates.Merges, people );
+            }
+
+            using ( _db.Log.TimePart( "Rock's duplicate finder" ) )
+            {
+                RunFinder();
+            }
+
+            using ( _db.Log.TimePart( "Decisions and merge requests" ) )
+            {
+                WriteDecisions( duplicates.Pairs, people );
+                WriteMergeRequests( duplicates.MergeRequests, people );
+            }
 
             var listed = Convert.ToInt32( _db.Scalar( "SELECT COUNT(*) FROM [PersonDuplicate] WHERE [ConfidenceScore] > @Minimum AND [IsConfirmedAsNotDuplicate] = 0 AND [IgnoreUntilScoreChanges] = 0", P( "@Minimum", FinderListMinimum ) ) );
             _db.Log.Write( $"  Pairs the Duplicate Finder lists (confidence above {FinderListMinimum:N0}, not decided): {listed:N0}" );
@@ -252,7 +261,6 @@ END",
         /// </summary>
         private void RunFinder()
         {
-            var timer = Stopwatch.StartNew();
             using ( var command = _db.CreateCommand( "EXEC [dbo].[spCrm_PersonDuplicateFinder]" ) )
             {
                 command.CommandTimeout = FinderTimeoutSeconds;
@@ -260,7 +268,7 @@ END",
             }
 
             var pairs = _db.Execute( "UPDATE [PersonDuplicate] SET [ForeignKey] = @ForeignKey WHERE [ForeignKey] IS NULL", P( "@ForeignKey", _foreignKey ) );
-            _db.Log.Write( $"  Rock's duplicate finder: {pairs:N0} pairs scored ({timer.ElapsedMilliseconds:N0} ms)" );
+            _db.Log.Write( $"  Rock's duplicate finder: {pairs:N0} pairs scored" );
         }
 
         /*
@@ -279,7 +287,8 @@ END",
         /// </summary>
         private void WriteDecisions( List<CastDuplicatePair> pairs, PeopleLoader people )
         {
-            var decided = 0;
+            // One update for every decision. Each pair is two people, so each decision finds its own finder row.
+            var decisions = TableFactory.Create( "First:int", "Second:int", "IsNotDuplicate:bool", "IsIgnored:bool", "DecidedBy:int", "Found:date" );
             foreach ( var pair in pairs.Where( p => p.DecisionValue != DuplicateDecision.Open ) )
             {
                 var when = _dates.Resolve( pair.Decided ).Value;
@@ -289,14 +298,18 @@ END",
                     found = found.AddDays( -1 );
                 }
 
-                decided += _db.Execute( @"
-UPDATE [PersonDuplicate]
-SET [IsConfirmedAsNotDuplicate] = @IsNotDuplicate, [IgnoreUntilScoreChanges] = @IsIgnored, [ModifiedByPersonAliasId] = @DecidedBy, [CreatedDateTime] = @Found
-WHERE ( [PersonAliasId] = @First AND [DuplicatePersonAliasId] = @Second ) OR ( [PersonAliasId] = @Second AND [DuplicatePersonAliasId] = @First )",
-                    P( "@IsNotDuplicate", pair.DecisionValue == DuplicateDecision.NotADuplicate ), P( "@IsIgnored", pair.DecisionValue == DuplicateDecision.Ignored ),
-                    P( "@DecidedBy", people.People[pair.DecidedBy.Guid].AliasId ), P( "@Found", found ),
-                    P( "@First", people.People[pair.People[0].Guid].AliasId ), P( "@Second", people.People[pair.People[1].Guid].AliasId ) );
+                decisions.Rows.Add( people.People[pair.People[0].Guid].AliasId, people.People[pair.People[1].Guid].AliasId, pair.DecisionValue == DuplicateDecision.NotADuplicate,
+                    pair.DecisionValue == DuplicateDecision.Ignored, people.People[pair.DecidedBy.Guid].AliasId, found );
             }
+
+            _db.Execute( "CREATE TABLE #Decisions ( [First] INT NOT NULL, [Second] INT NOT NULL, [IsNotDuplicate] BIT NOT NULL, [IsIgnored] BIT NOT NULL, [DecidedBy] INT NOT NULL, [Found] DATETIME NOT NULL );" );
+            _db.BulkInsert( "#Decisions", decisions, keepIdentity: false );
+            var decided = _db.Execute( @"
+UPDATE [d]
+SET [IsConfirmedAsNotDuplicate] = [x].[IsNotDuplicate], [IgnoreUntilScoreChanges] = [x].[IsIgnored], [ModifiedByPersonAliasId] = [x].[DecidedBy], [CreatedDateTime] = [x].[Found]
+FROM [PersonDuplicate] AS [d]
+INNER JOIN #Decisions AS [x] ON ( [d].[PersonAliasId] = [x].[First] AND [d].[DuplicatePersonAliasId] = [x].[Second] ) OR ( [d].[PersonAliasId] = [x].[Second] AND [d].[DuplicatePersonAliasId] = [x].[First] );
+DROP TABLE #Decisions;" );
 
             _db.Log.Write( $"  Duplicate decisions: {decided:N0} pairs marked Not Duplicate or ignored" );
         }

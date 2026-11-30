@@ -241,10 +241,14 @@ WHERE {PeopleLoader.DatasetPersonFilter( "p" )}", P( "@ForeignKey", _foreignKey 
             _db.BulkInsert( "AttributeValue", values, keepIdentity: false );
 
             // The final runs are Rock's own stored procedures, so the end state is exactly Rock's.
-            RunBinsAndPercentiles();
-            var mismatches = RunFinalJourneyStages( finalRun, predicted );
-            TagProcedureRows();
-            SaveLastRunDateTime( now );
+            int mismatches;
+            using ( _db.Log.TimePart( "Rock's bins, percentiles, and journey stages" ) )
+            {
+                RunBinsAndPercentiles();
+                mismatches = RunFinalJourneyStages( finalRun, predicted );
+                TagProcedureRows();
+                SaveLastRunDateTime( now );
+            }
 
             _db.Log.Write( $"  Giving analytics: {classified:N0} giving units classified, {values.Rows.Count:N0} attribute values, journey stages replayed for {JourneyHistoryWeeks} weeks" );
             _db.Log.Write( mismatches == 0
@@ -254,6 +258,7 @@ WHERE {PeopleLoader.DatasetPersonFilter( "p" )}", P( "@ForeignKey", _foreignKey 
             var refundedUnits = gifts.RefundedGivingIds.Count;
             if ( IsRefundChecked && refundedUnits > 0 )
             {
+                using var refundCheck = _db.Log.TimePart( "Refund check" );
                 var differing = RefundedUnitsThatDiffer( gifts );
                 _db.Log.Write( differing == 0
                     ? $"  Refund check: Rock reads the gifts of the {refundedUnits:N0} giving unit{( refundedUnits == 1 ? "" : "s" )} with a refund as the plan has them"
