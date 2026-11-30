@@ -422,7 +422,7 @@ VALUES ( 0, @AttributeId, @JobId, 'True', 1, NEWID(), @Now, @Now, @ForeignKey )"
 
             // Rock's attendance procedure looks up each person's check-ins by alias, then reads each one's date and
             // occurrence from the table itself. A working index with both lets it read them in place, about twice as
-            // fast, and it comes off again before anything else runs (decision D-speed-1). The values it writes are the same.
+            // fast, and it comes off again before anything else runs (decision 407). The values it writes are the same.
             _db.Execute( "CREATE NONCLUSTERED INDEX [IX_RockSampleData_FamilyAnalytics] ON [Attendance] ( [PersonAliasId], [DidAttend] ) INCLUDE ( [StartDateTime], [OccurrenceId] );" );
             RunPinned( AttendanceProcedure, now );
             _db.Execute( "DROP INDEX [IX_RockSampleData_FamilyAnalytics] ON [Attendance];" );
