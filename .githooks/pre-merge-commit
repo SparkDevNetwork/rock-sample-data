@@ -1,7 +1,7 @@
 #!/bin/sh
 # Runs before git merge commits (see AGENTS.md). Merges into main are allowed, but decisions must
 # arrive with real numbers, so run node docs/number-decisions.js on the branch before merging.
-# Every Cast and campus Guid that has shipped must be unchanged, too (decision D-guid-check-1).
+# Every Cast and campus Guid that has shipped must be unchanged, too (decision 408).
 
 branch=$(git symbolic-ref --short -q HEAD)
 [ "$branch" = "main" ] || exit 0

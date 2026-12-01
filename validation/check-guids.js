@@ -17,7 +17,7 @@
 
 /*
     Guid check. Tests, help articles, and demos find Cast people and campuses by Guid, so a Guid that has
-    shipped never changes, and its record stays (decision D-guid-check-1). This script compares the Guids in
+    shipped never changes, and its record stays (decision 408). This script compares the Guids in
     this working tree with the Guids in a release tag. It fails when a shipped Guid changed or is gone.
 
     It checks:

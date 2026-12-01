@@ -111,7 +111,7 @@ jobs:
           } >> "$GITHUB_OUTPUT"
           echo "Version $version, publish $publish, prerelease $prerelease, Rock releases $releases"
 
-      # Every Cast and campus Guid that has shipped is unchanged (decision D-guid-check-1). The checkout
+      # Every Cast and campus Guid that has shipped is unchanged (decision 408). The checkout
       # is one commit deep, so fetch the newest release tag besides this run's own, one commit deep too.
       # Only the files that changed since that tag come down.
       - name: Check that shipped Guids are unchanged

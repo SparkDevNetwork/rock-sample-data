@@ -115,7 +115,7 @@ These need only Node.js, so every contributor runs them.
 
 ### Guid check
 
-**What it does.** `node validation/check-guids.js` compares this working tree with the newest release tag in its history. Every Cast household, person, and group, and every campus and campus location, that shipped in that tag must still be here with the same Guid (decision D-guid-check-1). A record may take a new key or move to another household, as long as its Guid stays. Case alone is no change, since Rock stores a Guid without case. `--against <tag>` compares with another tag. The check needs git and the release tags (`git fetch --tags`). The merge hook runs it before every merge into `main`. The release workflow runs it in the Plan job, against the newest release tag other than its own.
+**What it does.** `node validation/check-guids.js` compares this working tree with the newest release tag in its history. Every Cast household, person, and group, and every campus and campus location, that shipped in that tag must still be here with the same Guid (decision 408). A record may take a new key or move to another household, as long as its Guid stays. Case alone is no change, since Rock stores a Guid without case. `--against <tag>` compares with another tag. The check needs git and the release tags (`git fetch --tags`). The merge hook runs it before every merge into `main`. The release workflow runs it in the Plan job, against the newest release tag other than its own.
 
 **Why it's there.** Tests, help articles, and demos find Cast people and campuses by Guid. A changed Guid would break them quietly, long after the change that caused it.
 
