@@ -1,6 +1,6 @@
 # Communications
 
-How email, text, and push history will look in the sample data, and why. Every slice is built: the texting numbers, the communication lists, the branded template, the message library, the SMS snippets and email sections, two years of mass email, two years of texts and SMS conversations, two years of one-to-one email, the church's app with its devices and two years of pushes, and the messages tied to steps with the finished After Starting Point flow. The decisions are 90 to 96, 131 to 133, 137 to 141, 149 to 151, 153 to 155, 159 to 160, 161, 162 to 163, and 299 to 301 in [Decisions](decisions.md).
+How email, text, and push history will look in the sample data, and why. Every slice is built: the texting numbers, the communication lists, the branded template, the message library, the SMS snippets and email sections, 18 months of mass email, two years of texts and SMS conversations, 18 months of one-to-one email, the church's app with its devices and two years of pushes, and the messages tied to steps with the finished After Starting Point flow. The decisions are 90 to 96, 131 to 133, 137 to 141, 149 to 151, 153 to 155, 159 to 160, 161, 162 to 163, and 299 to 301 in [Decisions](decisions.md).
 
 ## The goal
 
@@ -103,7 +103,7 @@ Messages come from a hand-written library in [content/communications/](../conten
 
 ## Bulk email
 
-Bulk email is where the very large sends come from (decision 149). On Full 7 it is about 1,500 sends and 1.3 million recipient rows over two years. Core 1 has about 330 sends and 20,000 recipients.
+Bulk email is where the very large sends come from (decision 149). On Full 7 it is about 1,400 sends and 930,000 recipient rows over 18 months. Core 1 has about 260 sends and 17,000 recipients.
 
 - **Who sends what.** Each campus sends its weekly newsletter to its list every Thursday at 6 a.m. The church sends seasonal emails (Easter, Christmas, year-end giving, the campaign, baptism Sunday, group launches) once per campus to that campus's involved adults with an email, the segment a church's active adults data view gives. Ministries send to their own lists. Student Camp and mission trip emails go to students and their parents.
 - **The calendar.** Each library email names an occasion, and `loader/generation/CommunicationCalendar.cs` dates it from the install day with the same rules the rest of the data uses: baptism Sundays, camp, and the mission trips from the steps, Commitment Sunday from the campaign, and the class schedules.
@@ -184,7 +184,7 @@ Pushes go through Rock Mobile Push, the way Rock's app sends them (decision 161)
 
 ## One-to-one messages
 
-Most messages a real church sends go to one person (decision 159). These come from data that is already loaded, over the same 2 years as bulk email. Each is its own communication with one recipient. On Full 7 there are about 120,000, almost all of them serving emails. Core 1 has about 5,400.
+Most messages a real church sends go to one person (decision 159). These come from data that is already loaded, over the same 18 months as bulk email. Each is its own communication with one recipient. On Full 7 there are about 68,000, almost all of them serving emails. Core 1 has about 4,200.
 
 - **Serving.** A confirmation the day a volunteer is asked to serve, and a reminder at 4 p.m. two days before each Sunday they confirmed (decision 165). Both come from the system communications Rock's Send Group Schedule Notifications job uses, so each email links to its system communication. They are email for everyone: Rock sends a texter an email when the system communication has no text message, and Rock ships none. The stored message is the library's short version, without Rock's global email header and footer, so the database stays small.
 - **Connections.** An email from the connector each time they log "Contacted Waiting for Response" on a request.
@@ -246,7 +246,7 @@ One communication waits to send after install (decision 248). It is set in the `
 
 ## Volume and the history window
 
-Communication history covers the last 2 years, not the 3-year attendance window (decision 90). On Full 7 that is roughly 1.5 to 2 million recipient rows (an estimate), mostly from weekly newsletters. Three years would push it past 3 million and slow both the load and verify. Core 1 and Core 3 get the same messages with smaller lists.
+Communication history covers the last 2 years, not the 3-year attendance window, and email the last 18 months (decision 90). On Full 7 that is about 930,000 bulk email recipient rows, mostly from weekly newsletters. Three years would push it past 3 million and slow both the load and verify. Core 1 and Core 3 get the same messages with smaller lists.
 
 ## Calibration
 

@@ -71,7 +71,7 @@ namespace RockSampleData.Loader.Loading
         }
 
         /// <summary>
-        /// Plans and writes every one-to-one email over the same 2 years as bulk email.
+        /// Plans and writes every one-to-one email over the same 18 months as bulk email.
         /// </summary>
         /// <param name="emails">The bulk email load, already run, with its planner and people.</param>
         /// <param name="welcomers">Who welcomes a first-time guest, by campus key: each campus pastor. A campus with none uses the welcome sender.</param>
@@ -79,7 +79,7 @@ namespace RockSampleData.Loader.Loading
             IReadOnlyDictionary<string, LoadedPerson> welcomers )
         {
             var library = _source.ReadEmailLibrary().Emails.ToDictionary( e => e.Key );
-            var from = _dates.Anchor.AddYears( -2 );
+            var from = _dates.Anchor.AddMonths( -BulkEmailLoader.HistoryMonths );
             var byAlias = emails.EmailPeople.GroupBy( p => p.AliasId ).ToDictionary( g => g.Key, g => g.First() );
             var byGuid = emails.EmailPeople.ToDictionary( p => p.Guid );
             var loaded = people.People.Values.GroupBy( p => p.PersonId ).ToDictionary( g => g.Key, g => g.First() );

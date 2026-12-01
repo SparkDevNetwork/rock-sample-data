@@ -13,7 +13,7 @@
   "people": 208,
   "households": 97,
   "campuses": 1,
-  "typicalInstallSeconds": 32,
+  "typicalInstallSeconds": 29,
   "databaseSpaceMegabytes": 1400,
   "checkImages": {
     "$comment": "Every check in the Cast gets images.",

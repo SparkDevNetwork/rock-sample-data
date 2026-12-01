@@ -27,12 +27,32 @@ using static RockSampleData.Loader.Database.RockDatabase;
 namespace RockSampleData.Loader.Loading
 {
     /// <summary>
-    /// Plans and writes two years of bulk email (decision 90): every campus's weekly newsletter and the
-    /// library's mass emails, with their recipients, opens, clicks, bounces, and unsubscribes, and the
-    /// changes those make to people.
+    /// Plans and writes 18 months of bulk email (decisions 90 and 410): every campus's weekly
+    /// newsletter and the library's mass emails, with their recipients, opens, clicks, bounces, and unsubscribes,
+    /// and the changes those make to people.
     /// </summary>
     internal sealed class BulkEmailLoader
     {
+        /*
+            12/01/26 - CLAUDE
+
+            Email history covers the 18 months before install, not two years. Bulk email and one-to-one email were
+            about a third of Full 7's install, so the shorter window saves about 20 seconds. Texts and pushes keep two
+            years, and so does the calendar of occasions they read.
+
+            Reason: Full 7 installs well inside the 5 minute limit on every SQL Server edition (decision 410).
+        */
+
+        /// <summary>
+        /// How many months of email history the load writes: bulk email here, and one-to-one email (<see cref="OneToOneLoader"/>).
+        /// </summary>
+        public const int HistoryMonths = 18;
+
+        /// <summary>
+        /// How many years the calendar of occasions covers, as texts and pushes read it.
+        /// </summary>
+        private const int CalendarYears = 2;
+
         private static readonly Guid DemographicHistoryCategoryGuid = new Guid( "51D3EC5A-D079-45ED-909E-B0AB2FD06835" );
         private static readonly Guid PersonEntityTypeGuid = new Guid( "72657ED8-D16E-492E-AC12-144C5E7567E7" );
 
@@ -89,9 +109,10 @@ namespace RockSampleData.Loader.Loading
         public void Load( CommunicationsConfiguration configuration, PeopleLoader people, List<ListCandidate> candidates, List<PlannedListMember> members,
             Dictionary<(string ListKey, string CampusKey), int> listIds, int templateId, string templateHtml, string mainCampusKey, IReadOnlyDictionary<string, int> campusIds )
         {
-            var from = _dates.Anchor.AddYears( -2 );
+            // The calendar of occasions still covers two years, because texts and pushes, which keep two years, read it.
             var series = _source.ReadSeriesLibrary();
-            var calendar = Calendar = new CommunicationCalendar( _dates.Anchor, from, _source.Steps, _source.Campaign, configuration.Events, series, _seed );
+            var calendar = Calendar = new CommunicationCalendar( _dates.Anchor, _dates.Anchor.AddYears( -CalendarYears ), _source.Steps, _source.Campaign, configuration.Events, series, _seed );
+            var from = _dates.Anchor.AddMonths( -HistoryMonths );
             var clients = configuration.EmailClients;
             var emailPeople = EmailPeople = People( people, candidates, from, clients );
             Clients = clients;
