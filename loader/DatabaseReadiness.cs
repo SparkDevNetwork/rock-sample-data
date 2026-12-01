@@ -54,9 +54,8 @@ namespace RockSampleData.Loader
 
         private static readonly Guid RestUserRecordTypeGuid = new Guid( "E2261A84-831D-4234-9BE0-4D628BBE751E" );
 
-        private DatabaseReadiness( string newestMigration, string rockVersion, int existingPeopleCount, List<string> problems, bool isRockMismatch )
+        private DatabaseReadiness( string rockVersion, int existingPeopleCount, List<string> problems, bool isRockMismatch )
         {
-            NewestMigration = newestMigration;
             RockVersion = rockVersion;
             ExistingPeopleCount = existingPeopleCount;
             Problems = problems;
@@ -67,12 +66,6 @@ namespace RockSampleData.Loader
         /// True when there are no problems.
         /// </summary>
         public bool IsReady => Problems.Count == 0;
-
-        /// <summary>
-        /// The database's newest Entity Framework migration. Null when it has none. Loaders before
-        /// 0.1.0-alpha.13 matched packages by it; Rock versions now come from <see cref="RockVersion"/>.
-        /// </summary>
-        public string NewestMigration { get; }
 
         /// <summary>
         /// The Rock the database belongs to, for example "20.0.10", as the check was given it or read it
@@ -102,14 +95,25 @@ namespace RockSampleData.Loader
         /// </summary>
         internal static DatabaseReadiness Read( RockDatabase db, PackageManifest manifest, string rockVersion )
         {
+            /*
+                12/01/26 - CLAUDE
+
+                A Rock database is known by its Person and DefinedValue tables, the two the people check
+                below reads. The loader reads none of Rock's migration tables. Rock's develop branch builds
+                new databases with a SQL migration runner that never creates __MigrationHistory, and that
+                table is going away. The database's Rock comes from Rock.Version.dll (decision 52), not
+                from its migrations.
+
+                Reason: A new Rock built by the SQL migration runner must not be refused as "not a Rock
+                database" (decision 411).
+            */
             var problems = new List<string>();
-            if ( db.Scalar( "SELECT OBJECT_ID( N'[dbo].[__MigrationHistory]' )" ) == null || db.Scalar( "SELECT OBJECT_ID( N'[dbo].[Person]' )" ) == null )
+            if ( db.Scalar( "SELECT OBJECT_ID( N'[dbo].[Person]' )" ) == null || db.Scalar( "SELECT OBJECT_ID( N'[dbo].[DefinedValue]' )" ) == null )
             {
-                problems.Add( "This is not a Rock database: it has no Rock migrations or no Person table." );
-                return new DatabaseReadiness( null, rockVersion, 0, problems, false );
+                problems.Add( "This is not a Rock database: it has no Person or DefinedValue table." );
+                return new DatabaseReadiness( rockVersion, 0, problems, false );
             }
 
-            var newestMigration = db.Scalar( "SELECT TOP 1 [MigrationId] FROM [__MigrationHistory] ORDER BY [MigrationId] DESC" ) as string;
             var parameters = FreshInstallPersonGuids.Select( ( guid, i ) => P( $"@Person{i}", guid ) ).ToList();
             parameters.Add( P( "@RestUser", RestUserRecordTypeGuid ) );
             var existingPeople = Convert.ToInt32( db.Scalar( $@"
@@ -131,7 +135,7 @@ WHERE [p].[Id] <> {AdminPersonId}
                 problems.Add( MismatchMessage( manifest, rockVersion ) );
             }
 
-            return new DatabaseReadiness( newestMigration, rockVersion, existingPeople, problems, isMismatch );
+            return new DatabaseReadiness( rockVersion, existingPeople, problems, isMismatch );
         }
 
         /// <summary>

@@ -64,7 +64,7 @@ The builder writes `SampleDataPackage.MinimumLoaderVersion` into every package. 
 1. The package's format is one this loader reads (format 1), and this loader is at least the package's minimum loader version.
 2. Every file matches its SHA-256 in `package.json`, no listed file is missing, and nothing unlisted was added.
 3. No other sample data load is running on the database. The load takes an exclusive SQL Server application lock (`sp_getapplock`, owned by its transaction) before it checks anything else, so two loads started at once, even from two web servers, cannot both go on.
-4. The database has no people beyond the five a new Rock install creates (decision 122). They are Admin (Person Id 1, because its Guid differs between installs), Anonymous Giver, Presence, Anonymous Visitor, and System Sender. RestUser records, which are API keys, never count. A database that already has sample data fails this check too. After a load, Person Id 1 is Alisha Marble (decision 177), and the people the load added still fail it.
+4. The database is a Rock database with no people beyond the five a new Rock install creates (decision 122). It is a Rock database when it has `Person` and `DefinedValue` tables. The loader reads none of Rock's migration tables, so it takes a Rock built by Entity Framework migrations or by Rock's SQL migration runner (decision 411). The five people are Admin (Person Id 1, because its Guid differs between installs), Anonymous Giver, Presence, Anonymous Visitor, and System Sender. RestUser records, which are API keys, never count. A database that already has sample data fails this check too. After a load, Person Id 1 is Alisha Marble (decision 177), and the people the load added still fail it.
 5. The database's Rock is the package's major release (see above).
 
 Checks 3 to 5 run inside the load's transaction, after the lock. Any failure stops the load before it writes anything. `DatasetLoader.CheckDatabase` runs checks 4 and 5 on their own, so a caller can say what is wrong before anyone presses Load.
@@ -226,13 +226,14 @@ This is the index that is signed. The file itself wraps it, as the next section 
 | `sha256`, `size` | The .zip's SHA-256 in hex (64 digits) and its size in bytes. Check a download against them before opening it. The SHA-256 is required. |
 | `rockMajor` | The Rock major release the package is for (decision 52), the same as its `package.json`. Optional: an entry written before it counts as the major of its `rockVersion`. |
 | `minimumLoaderVersion` | The oldest loader that can load the package (decision 158), the same as its `package.json`. Optional: an entry written before it has no minimum. |
-| `rockVersion`, `rockMigration` | The exact Rock the package was built and verified on, the same values as its `package.json`. Loaders before 0.1.0-alpha.13 match packages by `rockMigration`, so both stay. Required. |
+| `rockVersion` | The exact Rock the package was built and verified on, the same value as its `package.json`. Required. |
+| `rockMigration` | That Rock's newest migration, from its `package.json`. This loader ignores it, and an entry may leave it out (decision 411). The release workflow still writes it, because loaders through 0.1.0-alpha.19 refuse an entry without it, and loaders before 0.1.0-alpha.13 match packages by it. |
 
 `SampleDataPackageIndexEntry.IsInstallableOn( rockVersion )` says whether this loader can install an entry on a Rock: the Rock is the entry's major release, and this loader is at least its minimum loader version. Rock's installer block shows, for each dataset, the newest entry that is installable, and the newest entry of all when none is.
 
 Each entry carries the whole dataset card from the dataset's manifest, the same fields `SampleDataDatasets` serves (decision 144). `release/merge-index.js` writes them when a release joins the index. So Rock's installer can show its cards from the index, and every release updates the cards without a new loader in Rock.
 
-The card fields, `rockMajor`, and `minimumLoaderVersion` are optional, and format 1 stays format 1. `SampleDataPackageIndexEntry` reads a missing string as empty, missing highlights as an empty list, and a missing number as 0, so it reads an index written before the card fields joined it, such as the entries of `v0.1.0-alpha.10`. An older loader skips fields it does not know, so it reads a newer index too. `../loader-compat-check/` checks both on both builds.
+The card fields, `rockMajor`, `minimumLoaderVersion`, and `rockMigration` are optional, and format 1 stays format 1. `SampleDataPackageIndexEntry` reads a missing string as empty, missing highlights as an empty list, and a missing number as 0, so it reads an index written before the card fields joined it, such as the entries of `v0.1.0-alpha.10`. An older loader skips fields it does not know, so it reads a newer index too. `../loader-compat-check/` checks both on both builds.
 
 ### The signature
 
