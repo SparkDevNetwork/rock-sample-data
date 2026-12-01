@@ -17,6 +17,53 @@ Timing only reads the clock. It never changes what is loaded.
 
 To time a load the way a church installs, use the loader CLI's `--no-checks`. Rock's installer block runs no Cast expectations and none of the checks that run Rock's procedures inside the load, and the CLI and verify run them all, which adds about 48 seconds to Full 7.
 
+## The 18-month email window
+
+Email history now covers the 18 months before install instead of 2 years: bulk email and one-to-one email (decision D-email-18-months-1). Texts, pushes, the Communication Flows, and the calendar of occasions they read keep 2 years. Jon chose this over the other ways to cut rows that the second speed pass listed. On Full 7, bulk email is about 1,400 sends to 930,000 recipients instead of about 1,900 to 1.2 million.
+
+**Full 7 now installs in about 204 seconds, down from about 249, and needs 12,400 MB instead of 14,500.** Measured on 2026-12-01 with the loader CLI's `--no-checks` on Rock 21.0.2, every part with check images and sample logins, each load on a fresh copy of the trusted base, on a quiet machine. These are the card measurements (decision 356):
+
+| Dataset | Three loads | Median | Data and log after the load |
+|---|---|---:|---:|
+| Core 1 | 28.5, 27.6, 29.4 s | 29 s | 1,032 and 328 MB |
+| Core 3 | 34.1, 33.5, 33.8 s | 34 s | 1,160 and 456 MB |
+| Full 7 | 203.5, 213.7, 201.8 s | 204 s | 5,768 and 6,600 MB |
+
+Core 1 and Core 3 are a few seconds faster than their alpha.19 cards, mostly from the second speed pass. Their space cards stay at 1,400 and 1,700 MB.
+
+### Where the time goes now
+
+Medians of the three Full 7 loads above.
+
+| Step | Median seconds | Share |
+|---|---:|---:|
+| **Communications** | **74.0** | **36%** |
+| &nbsp;&nbsp;Bulk email (its copies 29.2, which planning waits on) | 30.6 | 15% |
+| &nbsp;&nbsp;Rebuild indexes, once for the whole step | 25.1 | 12% |
+| &nbsp;&nbsp;One-to-one | 5.8 | 3% |
+| &nbsp;&nbsp;Flows | 5.4 | 3% |
+| Rock metrics (Insights 9.3) | 20.2 | 10% |
+| Family analytics (Rock's count procedures 12.9) | 17.1 | 8% |
+| Data integrity (Rock's visit dates procedure 8.3) | 12.5 | 6% |
+| Attendance | 8.0 | 4% |
+| Serving | 7.7 | 4% |
+| Registrations | 6.9 | 3% |
+| Logins, Giving, People, Duplicates, Giving analytics | 4 to 6 each | |
+| Every other step | under 4 each | |
+| **Total** | **203.5** | |
+
+### Standard and Express editions, measured
+
+The second speed pass describes the two estimates. Both were measured on 2026-12-01, on the same quiet machine:
+
+| | Before the second speed pass, with 2 years of email | Now |
+|---|---:|---:|
+| Several cores (the cards) | about 283 s | 204 s |
+| Standard-like: index builds and rebuilds on one core | 289.6 s | 203.6 s |
+| Express-like: every query and rebuild on one core | 454 s (2026-11-25, a busier machine) | 234.5 s |
+
+Building indexes on one core costs Full 7 only a few seconds here, so Standard edition installs about as fast as Developer and Enterprise. With every query on one core too, Full 7 takes about 30 seconds longer, still well inside the 5 minute limit. The Standard-like and Express-like loads are one each.
+
 ## The second speed pass
 
 Loader 0.1.0-alpha.20 makes Full 7 install faster without changing a row. Each change was measured inside real loads, and a fingerprint of every table, row counts and a checksum of each column, matched the loads before it (see [How the data was checked](#how-the-data-was-checked)).
@@ -27,7 +74,7 @@ Loader 0.1.0-alpha.20 makes Full 7 install faster without changing a row. Each c
 4. **One update for the duplicate decisions.** Each of the 43 decisions was its own update, and each scanned the PersonDuplicate table. Now one update joins them all.
 5. **Bulk email copies in the background.** Bulk email plans its sends in code on one core, then copies each chunk. Now each chunk copies on a background thread, on the same connection and transaction, while the loading thread plans the next one. Every other call to the database waits for the copy first, so nothing reads the rows before they are written, and a failed copy fails the load before it commits. The copies run in the same order with the same rows. Planning now hides behind the copies, but the copies run a few seconds slower beside it, so bulk email saves only about 3 seconds.
 
-**Full 7 now installs in about 249 seconds, down from about 283.** Measured on 2026-11-25 with the loader CLI and `--no-checks`, as Rock's installer block loads, on Rock 21.0.2: every part with check images, sample logins, the default seed, and a pinned anchor, each load on a fresh copy of the trusted base. The machine is a 16-core laptop with SQL Server Developer Edition, and other work ran on it, so the loads alternated, before and after, and each pair saw the same noise. These three pairs ran without the Attendance working index (change 3), which saved about 4 more seconds in a test of Rock's procedure alone.
+**Full 7 then installed in about 249 seconds, down from about 283.** Measured on 2026-11-25 with the loader CLI and `--no-checks`, as Rock's installer block loads, on Rock 21.0.2: every part with check images, sample logins, the default seed, and a pinned anchor, each load on a fresh copy of the trusted base. The machine is a 16-core laptop with SQL Server Developer Edition, and other work ran on it, so the loads alternated, before and after, and each pair saw the same noise. These three pairs ran without the Attendance working index (change 3), which saved about 4 more seconds in a test of Rock's procedure alone.
 
 | Pair | Before | After | Saved |
 |---|---:|---:|---:|
@@ -83,7 +130,7 @@ All bulk copies together took about 76 seconds, and all index rebuilds about 64.
 SQL Server Developer and Enterprise editions use several cores for index builds and rebuilds. Standard edition still runs queries on several cores, but builds and rebuilds indexes on one. Express also runs batch mode on one core. Two estimates, each from loads on a scratch copy of the trusted base:
 
 - **Express-like worst case.** With `ALTER DATABASE SCOPED CONFIGURATION SET MAXDOP = 1` on the scratch database, so every query and rebuild uses one core, the load before the change took 454 seconds, over the 5 minute limit. The index rebuilds, Rock's Insights SQL, the record dates and NCOA queries in Data integrity, Rock's count procedures, and the check images' copy all slowed the most. One load, on a machine with other work. A load after the change was disturbed by that work and is not reported.
-- **Standard-like.** Not measured yet: on 2026-11-25 the machine was busy with other work by then. To measure it, build the loader CLI with `WITH ( MAXDOP = 1 )` added to the loader's index builds and rebuilds, a temporary change, and load before and after on fresh copies of the trusted base. Rebuilds took about 64 seconds of the load on several cores, and about 88 with every query on one core too, so Standard should land between the two estimates.
+- **Standard-like.** A temporary build of the loader CLI adds `WITH ( MAXDOP = 1 )` to the loader's index builds and rebuilds, and the queries stay parallel. On 2026-11-25 the machine was too busy to measure it. It was measured on 2026-12-01, after the 18-month email window (see [Standard and Express editions, measured](#standard-and-express-editions-measured)).
 
 ### How the data was checked
 
@@ -230,17 +277,16 @@ The rest, about 46 seconds, is spread across 17 steps, and none of them takes mo
 
 Rough sizes: small is under a day, medium is a few days, large is a week or more. The savings are estimates from the part timings of the loads above, not measured.
 
-Most of what is left is SQL Server copying and indexing the communication rows, and Rock's own procedures. The ways to cut more change the data, so each needs a decision and a validation run:
+Most of what is left is SQL Server copying and indexing the communication rows, and Rock's own procedures. Of the ways to cut rows, Jon chose the 18-month email window (decision D-email-18-months-1). The other three change the data too, and stay here in case Full 7 grows. Their savings were estimated before the 18-month window, so each is now a little smaller:
 
-1. **Drop the "Sent" History lines (small).** Rock's email transport writes one for every successful send, about 1.4 million of History's 1.7 million rows. Copying History takes about 11 seconds and rebuilding its indexes about 6. Saves about 14 seconds and about 1 GB.
-2. **Email history of 18 months instead of 2 years (small).** About a quarter fewer email rows in the four communication tables. Saves about 19 seconds of copying and rebuilding.
-3. **One InteractionSession per person per day (medium).** Today every open and click gets its own session, 1.9 million of them. Sharing one among a person's opens and clicks on the same day saves about 4 seconds.
-4. **Six months of Insights history instead of 12 (small).** With the working index, Insights takes about 10 seconds, so this saves about 4.
+1. **Drop the "Sent" History lines (small).** Rock's email transport writes one for every successful send. Saves about 14 seconds and about 1 GB.
+2. **One InteractionSession per person per day (medium).** Today every open and click gets its own session. Sharing one among a person's opens and clicks on the same day saves about 4 seconds.
+3. **Six months of Insights history instead of 12 (small).** With the working index, Insights takes about 9 seconds, so this saves about 4.
 
 Without changing the data:
 
-5. **Plan in parallel (large).** Planning in code is spread over many steps, and each step plans from earlier steps' results with its own seeded streams. Overlapping more of it with the database, as bulk email now does, is a large change for a few seconds each.
-6. **Rock's own procedures.** Family Analytics' count procedures take about 16 seconds, its visit dates procedure about 10, and the duplicate finder about 4. They are Rock's, and the load runs them as Rock does, so they change only with Rock.
+4. **Plan in parallel (large).** Planning in code is spread over many steps, and each step plans from earlier steps' results with its own seeded streams. Overlapping more of it with the database, as bulk email now does, is a large change for a few seconds each.
+5. **Rock's own procedures.** Family Analytics' count procedures take about 13 seconds, its visit dates procedure about 8, and the duplicate finder about 4. They are Rock's, and the load runs them as Rock does, so they change only with Rock.
 
 The strategy once promised "under a minute". That would need the row cuts above and much more. Full 7 loaded in about 55 seconds before the communications slices, and communications writes about 7 million of its 9.4 million rows.
 
