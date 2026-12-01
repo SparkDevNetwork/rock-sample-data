@@ -105,7 +105,7 @@ namespace RockSampleData.Loader
                 from its migrations.
 
                 Reason: A new Rock built by the SQL migration runner must not be refused as "not a Rock
-                database" (decision D-rockmigration-1).
+                database" (decision 411).
             */
             var problems = new List<string>();
             if ( db.Scalar( "SELECT OBJECT_ID( N'[dbo].[Person]' )" ) == null || db.Scalar( "SELECT OBJECT_ID( N'[dbo].[DefinedValue]' )" ) == null )

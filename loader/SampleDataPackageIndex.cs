@@ -177,7 +177,7 @@ namespace RockSampleData.Loader
             it, and loaders before 0.1.0-alpha.13 match packages by it. This loader ignores it and never
             requires it, so it reads an index that leaves it out.
 
-            Reason: The loader reads none of Rock's migrations (decision D-rockmigration-1).
+            Reason: The loader reads none of Rock's migrations (decision 411).
         */
         private sealed class IndexFileEntry
         {

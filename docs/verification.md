@@ -566,7 +566,7 @@ The loader runs five short checks before it writes anything, and stops the insta
 1. The package's format is one this loader reads, and this loader is at least the oldest loader the package names (decision 158).
 2. Every file matches its SHA-256 in `package.json`, nothing is missing, and nothing was added.
 3. No other sample data load is running on the database. The load holds an exclusive SQL Server application lock for its whole transaction.
-4. The database is a Rock database: it has `Person` and `DefinedValue` tables. The loader reads none of Rock's migration tables (decision D-rockmigration-1). It has no people beyond the five a new Rock install creates, so it holds no real people and no sample data yet (decision 122).
+4. The database is a Rock database: it has `Person` and `DefinedValue` tables. The loader reads none of Rock's migration tables (decision 411). It has no people beyond the five a new Rock install creates, so it holds no real people and no sample data yet (decision 122).
 5. The database's Rock, read from Rock's `Rock.Version.dll`, is the package's major release (decision 52).
 
 Checks 3 to 5 run inside the load's transaction, so two loads started at once cannot both pass. During a CLI or verify load it also checks the Cast expectations of the parts it loaded (Rock's block skips them, decision 217), and it runs Rock's own journey stage procedure for the last week to confirm Rock makes exactly the changes the loader predicted. See [Loader](../loader/README.md#what-the-loader-checks-before-loading).

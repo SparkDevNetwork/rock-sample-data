@@ -101,7 +101,7 @@ var checks = new (string Name, string Actual, string Expected)[]
     ("Package index with the card fields and fields this loader does not know",
         Card( Signed( Index( "\"bestFor\": \"Tests.\", \"highlights\": [ \"Photos\", \" \", \"Giving\" ], \"households\": 87, \"typicalInstallSeconds\": 10, \"databaseSpaceMegabytes\": 1400, \"futureField\": { \"nested\": [ 1, 2 ] }," ) ) ),
         "core-1|Tests.|2|185|87|1|10|1400"),
-    ("Package index entry with no rockMigration (decision D-rockmigration-1)",
+    ("Package index entry with no rockMigration (decision 411)",
         Read( () => Card( Signed( Index( "" ).Replace( ", \"rockMigration\": \"202610141827486_CodeGenerated_20261014\"", string.Empty ) ) ) ),
         "core-1||0|185|0|1|0|0"),
     ("Loader versions in order",
