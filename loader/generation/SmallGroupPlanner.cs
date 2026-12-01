@@ -81,7 +81,7 @@ namespace RockSampleData.Loader.Generation
             week before install day. On most install days no one is that close to 18, and nothing changes.
 
             Reason: Every current leader took both assessments before leading, on every install day (decision
-            D-email-window-2).
+            409).
         */
 
         /// <summary>

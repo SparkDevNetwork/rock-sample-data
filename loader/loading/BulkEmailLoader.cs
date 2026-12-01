@@ -27,7 +27,7 @@ using static RockSampleData.Loader.Database.RockDatabase;
 namespace RockSampleData.Loader.Loading
 {
     /// <summary>
-    /// Plans and writes 18 months of bulk email (decisions 90 and D-email-window-1): every campus's weekly
+    /// Plans and writes 18 months of bulk email (decisions 90 and 410): every campus's weekly
     /// newsletter and the library's mass emails, with their recipients, opens, clicks, bounces, and unsubscribes,
     /// and the changes those make to people.
     /// </summary>
@@ -40,7 +40,7 @@ namespace RockSampleData.Loader.Loading
             about a third of Full 7's install, so the shorter window saves about 20 seconds. Texts and pushes keep two
             years, and so does the calendar of occasions they read.
 
-            Reason: Full 7 installs well inside the 5 minute limit on every SQL Server edition (decision D-email-window-1).
+            Reason: Full 7 installs well inside the 5 minute limit on every SQL Server edition (decision 410).
         */
 
         /// <summary>

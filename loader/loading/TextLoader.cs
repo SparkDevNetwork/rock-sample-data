@@ -55,7 +55,7 @@ namespace RockSampleData.Loader.Loading
         private const string TwilioTransport = "Rock.Communication.Transport.Twilio";
 
         /// <summary>
-        /// Texts cover 2 years, six months more than email (decision D-email-window-1).
+        /// Texts cover 2 years, six months more than email (decision 410).
         /// </summary>
         public const int HistoryYears = 2;
 
