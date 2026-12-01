@@ -55,7 +55,7 @@ namespace RockSampleData.Loader.Loading
         private const string TwilioTransport = "Rock.Communication.Transport.Twilio";
 
         /// <summary>
-        /// Texts cover the same 2 years as email.
+        /// Texts cover 2 years, six months more than email (decision D-email-18-months-1).
         /// </summary>
         public const int HistoryYears = 2;
 
@@ -109,7 +109,7 @@ namespace RockSampleData.Loader.Loading
         }
 
         /// <summary>
-        /// Plans and writes every text over the same 2 years as email.
+        /// Plans and writes every text over the last 2 years.
         /// </summary>
         public void Load( CommunicationsConfiguration configuration, PeopleLoader people, List<ListCandidate> candidates, List<PlannedListMember> members,
             Dictionary<(string ListKey, string CampusKey), int> listIds, string mainCampusKey, IReadOnlyDictionary<string, int> campusIds, CommunicationCalendar calendar, List<EmailCampus> campuses )
