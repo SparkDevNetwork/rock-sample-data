@@ -119,6 +119,7 @@ The loader runs the steps below in one database transaction. A failure rolls eve
 | Command | What it does |
 |---|---|
 | `node cast/validate-cast.js` | Checks every Cast file: required fields, Guids, cross-references, statuses, and photo rules. |
+| `node validation/check-guids.js` | Checks that every Cast and campus Guid in the newest release tag is unchanged and still here. |
 | `node cast/build-pages.js` | Rebuilds the family pages in `cast/families/` from the household files. |
 | `node addresses/build-pool.js` | Rebuilds the address pool. Add `--cast` to give Cast households addresses. |
 | `node calibration/normalize.js` | Turns calibration output into a source file, or into a scratch file with `--out`. |

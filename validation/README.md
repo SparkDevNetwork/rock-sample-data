@@ -10,6 +10,7 @@ Realism is one question. Whether the data is correct in Rock is another, and the
 | [rock-contract.json](rock-contract.json) | Every Rock column, Guid, and procedure the loader depends on. Recorded from real loads, never edited by hand. |
 | [cleanup-accepted.json](cleanup-accepted.json) | Changes Rock Cleanup makes to sample data that we accept on purpose, each with a reason. |
 | [check-standards.js](check-standards.js) | The [content standards](../docs/content-standards.md) that span folders, as a check. |
+| [check-guids.js](check-guids.js) | The [Guid check](../docs/verification.md#guid-check): every Cast and campus Guid that has shipped is unchanged. The merge hook and the release workflow run it. |
 
 ## Rules
 
