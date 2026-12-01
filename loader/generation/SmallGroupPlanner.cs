@@ -72,6 +72,23 @@ namespace RockSampleData.Loader.Generation
         /// </summary>
         private const int ReadyToLeadSettledDays = 365;
 
+        /*
+            12/01/26 - CLAUDE
+
+            A leader takes DISC and Conflict Profile as an adult, before leading (decision 266). A generated adult who
+            turned 18 on install day could lead a group that started that day, with no day left to take them, so
+            Full 7 failed verify when its anchor was that birthday. A new leader has now been an adult for at least a
+            week before install day. On most install days no one is that close to 18, and nothing changes.
+
+            Reason: Every current leader took both assessments before leading, on every install day (decision
+            D-email-18-months-2).
+        */
+
+        /// <summary>
+        /// How many days before install day a new leader must have been an adult.
+        /// </summary>
+        private const int MinimumAdultDaysToLead = 7;
+
         private readonly SmallGroupRules _rules;
         private readonly PlanningClock _clock;
         private readonly GroupLaunchCalendar _launches;
@@ -642,7 +659,8 @@ namespace RockSampleData.Loader.Generation
                 {
                     var unit = slot.Gender == null ? _unitByPerson[candidate.Guid] : Alone( candidate );
                     var settled = !slot.Launch.HasValue || unit.JoinFrom <= ( slot.ReadyToLead ? slot.Launch.Value.AddDays( -ReadyToLeadSettledDays ) : slot.Launch.Value );
-                    if ( unit.People.Any( p => usedPeople.Contains( p.Guid ) ) || !settled || ( slot.ReadyToLead && !_request.ReadyToLeadCandidate( candidate ) ) )
+                    var isAdultLongEnough = !_adultSince.TryGetValue( candidate.Guid, out var adultSince ) || adultSince <= _clock.Anchor.AddDays( -MinimumAdultDaysToLead );
+                    if ( unit.People.Any( p => usedPeople.Contains( p.Guid ) ) || !settled || !isAdultLongEnough || ( slot.ReadyToLead && !_request.ReadyToLeadCandidate( candidate ) ) )
                     {
                         continue;
                     }
