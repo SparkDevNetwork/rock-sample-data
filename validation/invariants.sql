@@ -1382,7 +1382,7 @@ WHERE [a].[ForeignKey] = @ForeignKey AND [a].[RequestedToAttend] = 1
     AND ( [a].[CreatedDateTime] > GETDATE() OR [a].[RSVPDateTime] > GETDATE() OR [a].[ModifiedDateTime] > GETDATE() );
 
 -- check: serving-flag-has-its-email
--- why: Decision 165. Rock's scheduling job marks a confirmation or a reminder sent only when it emailed the volunteer, and it reminded only volunteers who confirmed. In the 18 months of email history before install day (decision D-email-18-months-1), each flag has its email.
+-- why: Decision 165. Rock's scheduling job marks a confirmation or a reminder sent only when it emailed the volunteer, and it reminded only volunteers who confirmed. In the 18 months of email history before install day (decision D-email-window-1), each flag has its email.
 WITH [Window] AS (
     SELECT DATEADD( DAY, 1, DATEADD( MONTH, -18, CONVERT( DATE, GETDATE() ) ) ) AS [Start], CONVERT( DATE, GETDATE() ) AS [Today]
 ), [Emailed] AS (

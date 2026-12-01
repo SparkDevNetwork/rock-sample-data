@@ -19,7 +19,7 @@ To time a load the way a church installs, use the loader CLI's `--no-checks`. Ro
 
 ## The 18-month email window
 
-Email history now covers the 18 months before install instead of 2 years: bulk email and one-to-one email (decision D-email-18-months-1). Texts, pushes, the Communication Flows, and the calendar of occasions they read keep 2 years. Jon chose this over the other ways to cut rows that the second speed pass listed. On Full 7, bulk email is about 1,400 sends to 930,000 recipients instead of about 1,900 to 1.2 million.
+Email history now covers the 18 months before install instead of 2 years: bulk email and one-to-one email (decision D-email-window-1). Texts, pushes, the Communication Flows, and the calendar of occasions they read keep 2 years. Jon chose this over the other ways to cut rows that the second speed pass listed. On Full 7, bulk email is about 1,400 sends to 930,000 recipients instead of about 1,900 to 1.2 million.
 
 **Full 7 now installs in about 204 seconds, down from about 249, and needs 12,400 MB instead of 14,500.** Measured on 2026-12-01 with the loader CLI's `--no-checks` on Rock 21.0.2, every part with check images and sample logins, each load on a fresh copy of the trusted base, on a quiet machine. These are the card measurements (decision 356):
 
@@ -277,7 +277,7 @@ The rest, about 46 seconds, is spread across 17 steps, and none of them takes mo
 
 Rough sizes: small is under a day, medium is a few days, large is a week or more. The savings are estimates from the part timings of the loads above, not measured.
 
-Most of what is left is SQL Server copying and indexing the communication rows, and Rock's own procedures. Of the ways to cut rows, Jon chose the 18-month email window (decision D-email-18-months-1). The other three change the data too, and stay here in case Full 7 grows. Their savings were estimated before the 18-month window, so each is now a little smaller:
+Most of what is left is SQL Server copying and indexing the communication rows, and Rock's own procedures. Of the ways to cut rows, Jon chose the 18-month email window (decision D-email-window-1). The other three change the data too, and stay here in case Full 7 grows. Their savings were estimated before the 18-month window, so each is now a little smaller:
 
 1. **Drop the "Sent" History lines (small).** Rock's email transport writes one for every successful send. Saves about 14 seconds and about 1 GB.
 2. **One InteractionSession per person per day (medium).** Today every open and click gets its own session. Sharing one among a person's opens and clicks on the same day saves about 4 seconds.
