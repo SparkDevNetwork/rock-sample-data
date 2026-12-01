@@ -177,9 +177,9 @@ namespace RockSampleData.Verify
                     problems.Add( $"{name}: verification failed ({string.Join( ", ", receipt.Checks.Where( c => !c.Passed ).Select( c => c.Name ) )})." );
                 }
 
-                if ( receipt.Rock?.Major != manifest.Rock?.Major || receipt.Rock?.Migration != manifest.Rock?.Migration || receipt.Rock?.Version != manifest.Rock?.Version )
+                if ( receipt.Rock?.Major != manifest.Rock?.Major || receipt.Rock?.Commit != manifest.Rock?.Commit || receipt.Rock?.Version != manifest.Rock?.Version )
                 {
-                    problems.Add( $"{name}: verified on Rock {receipt.Rock?.Version} ({receipt.Rock?.Migration}), but the package is for Rock {manifest.Rock?.Major}, built on {manifest.Rock?.Version} ({manifest.Rock?.Migration})." );
+                    problems.Add( $"{name}: verified on Rock {receipt.Rock?.Version} at commit {receipt.Rock?.Commit ?? "(none)"}, but the package is for Rock {manifest.Rock?.Major}, built on {manifest.Rock?.Version} at commit {manifest.Rock?.Commit ?? "(none)"}." );
                 }
 
                 if ( receipt.Package?.MinimumLoaderVersion != manifest.MinimumLoaderVersion || string.IsNullOrEmpty( manifest.MinimumLoaderVersion ) )

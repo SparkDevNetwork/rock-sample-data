@@ -534,7 +534,10 @@ namespace RockSampleData.Builder
             };
         }
 
-        private static string RunGit( string root, string arguments )
+        /// <summary>
+        /// Runs git in a folder and returns its output, or null when git fails or is not installed.
+        /// </summary>
+        internal static string RunGit( string root, string arguments )
         {
             try
             {

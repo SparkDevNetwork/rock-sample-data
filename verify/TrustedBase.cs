@@ -21,14 +21,31 @@ using System.Text;
 
 namespace RockSampleData.Verify
 {
+    /*
+        12/01/26 - CLAUDE
+
+        The base is trusted by the stamp verify writes on it as the last step of making it: the Rock
+        version, the Rock checkout's commit, and the schema hash. Nothing here reads Rock's migration
+        tables or migration Ids. A base with no commit stamp was made by an older verify, or its build
+        did not finish, so verify rebuilds it once.
+
+        Reason: Rock is moving to a SQL migration runner, and its migration tables are Rock's to change
+        (decision D-nomigration-1). The commit names the exact Rock code, which is what the migration and
+        hotfix lists stood in for.
+    */
+
     /// <summary>
-    /// The trusted base: an empty Rock database made from one Rock release by Rock's own migrations, and
+    /// The trusted base: an empty Rock database made from one Rock release by Rock's own installer, and
     /// nothing else. Every other check runs on a copy of it, so a finding is about our data, not a stale
     /// or dirty database.
     /// </summary>
     internal static class TrustedBase
     {
         private const string VersionProperty = "RockSampleVerify.RockVersion";
+
+        private const string CommitProperty = "RockSampleVerify.RockCommit";
+
+        private const string SchemaHashProperty = "RockSampleVerify.SchemaHash";
 
         /// <summary>
         /// What the base was, recorded in every receipt.
@@ -39,9 +56,7 @@ namespace RockSampleData.Verify
 
             public string RockVersion { get; set; }
 
-            public int Migrations { get; set; }
-
-            public string NewestMigration { get; set; }
+            public string RockCommit { get; set; }
 
             /// <summary>
             /// SHA-256 of every column in the database (table, column, type, length, nullability), in order.
@@ -53,8 +68,9 @@ namespace RockSampleData.Verify
         }
 
         /// <summary>
-        /// Checks that a database is a trusted base for this Rock: exactly this Rock's migrations, Rock's start-up steps, one-time
-        /// update jobs, and post-install job run, no sample data, and an empty Exception Log.
+        /// Checks that a database is a trusted base for this Rock: verify made it from this checkout's Rock version and
+        /// commit, its schema has not changed since, Rock's start-up steps, one-time update jobs, and post-install job
+        /// have run, and it has no sample data and an empty Exception Log.
         /// </summary>
         public static (CheckResult Result, Certificate Certificate) Certify( SqlServer sql, string database, RockRelease rock )
         {
@@ -65,32 +81,32 @@ namespace RockSampleData.Verify
                 return (CheckResult.From( "trusted-base", $"No trusted base for Rock {rock.Version}", problems ), null);
             }
 
-            var applied = sql.Query( database, "SELECT [MigrationId] FROM [__MigrationHistory]" ).Select( r => ( string ) r["MigrationId"] ).ToHashSet( StringComparer.Ordinal );
-            var missing = rock.MigrationIds.Where( id => !applied.Contains( id ) ).ToList();
-            var extra = applied.Where( id => !rock.MigrationIds.Contains( id ) ).OrderBy( id => id, StringComparer.Ordinal ).ToList();
-            if ( missing.Count > 0 )
+            var stamp = sql.Query( database, "SELECT [name], CAST( [value] AS NVARCHAR(200) ) AS [value] FROM sys.extended_properties WHERE [class] = 0" )
+                .ToDictionary( r => ( string ) r["name"], r => r["value"] as string, StringComparer.Ordinal );
+            var stampedVersion = stamp.GetValueOrDefault( VersionProperty );
+            var stampedCommit = stamp.GetValueOrDefault( CommitProperty );
+            var stampedSchemaHash = stamp.GetValueOrDefault( SchemaHashProperty );
+            var schemaHash = SchemaHash( sql, database );
+            if ( stampedVersion != rock.Version )
             {
-                problems.Add( $"{missing.Count} of Rock's migrations are not applied, for example {string.Join( ", ", missing.Take( 3 ) )}." );
+                problems.Add( $"It was made from Rock {stampedVersion ?? "(unknown)"}, not {rock.Version}." );
             }
 
-            if ( extra.Count > 0 )
+            if ( stampedCommit == null )
             {
-                problems.Add( $"{extra.Count} applied migrations are not in this Rock checkout, for example {string.Join( ", ", extra.Take( 3 ) )}." );
+                problems.Add( "It has no commit stamp: an older verify made it, or its build did not finish." );
             }
-
-            // Patch releases often share their EF migrations and differ only in hotfixes, so those must match too.
-            var hotfixes = sql.Query( database, "SELECT [MigrationNumber] FROM [PluginMigration] WHERE [PluginAssemblyName] = 'Rock'" ).Select( r => Convert.ToInt32( r["MigrationNumber"] ) ).ToHashSet();
-            var missingHotfixes = rock.HotfixNumbers.Where( n => !hotfixes.Contains( n ) ).ToList();
-            var extraHotfixes = hotfixes.Where( n => !rock.HotfixNumbers.Contains( n ) ).OrderBy( n => n ).ToList();
-            if ( missingHotfixes.Count > 0 || extraHotfixes.Count > 0 )
+            else
             {
-                problems.Add( $"Its hotfix migrations do not match the checkout: {missingHotfixes.Count} missing, {extraHotfixes.Count} extra (for example {string.Join( ", ", missingHotfixes.Concat( extraHotfixes ).Take( 3 ) )})." );
-            }
+                if ( stampedCommit != rock.Commit )
+                {
+                    problems.Add( $"It was made from Rock commit {stampedCommit}, not this checkout's {rock.Commit}." );
+                }
 
-            var stamp = sql.Scalar( database, $"SELECT CAST( [value] AS NVARCHAR(100) ) FROM sys.extended_properties WHERE [class] = 0 AND [name] = '{VersionProperty}'" ) as string;
-            if ( stamp != rock.Version )
-            {
-                problems.Add( $"It was made from Rock {stamp ?? "(unknown)"}, not {rock.Version}." );
+                if ( stampedSchemaHash != schemaHash )
+                {
+                    problems.Add( $"Its schema changed after verify made it: the schema hash is {schemaHash}, not the {stampedSchemaHash ?? "(none)"} verify stamped." );
+                }
             }
 
             var sampleRows = Convert.ToInt32( sql.Scalar( database, @"
@@ -125,33 +141,32 @@ SELECT ( SELECT COUNT(*) FROM [Person] WHERE [ForeignKey] LIKE 'SampleData:%' )
             var exceptions = Convert.ToInt32( sql.Scalar( database, "SELECT COUNT(*) FROM [ExceptionLog]" ) );
             if ( exceptions > 0 )
             {
-                problems.Add( $"Its Exception Log has {exceptions:N0} rows. A base made only by migrations has none." );
+                problems.Add( $"Its Exception Log has {exceptions:N0} rows. A base made only by Rock's installer has none." );
             }
 
             var certificate = new Certificate
             {
                 Database = database,
                 RockVersion = rock.Version,
-                Migrations = applied.Count,
-                NewestMigration = applied.Max( StringComparer.Ordinal ),
-                SchemaHash = SchemaHash( sql, database ),
+                RockCommit = rock.Commit,
+                SchemaHash = schemaHash,
                 ExceptionLogRows = exceptions
             };
 
             var summary = problems.Count == 0
-                ? $"{database} has exactly Rock {rock.Version}'s {rock.MigrationIds.Count} migrations and {rock.HotfixNumbers.Count} hotfixes, no sample data, and no exceptions"
+                ? $"{database} was made by verify from Rock {rock.Version} at commit {rock.Commit}, its schema is unchanged, and it has no sample data and no exceptions"
                 : $"{database} is not a trusted base for Rock {rock.Version}";
             return (CheckResult.From( "trusted-base", summary, problems, new List<string> { $"Schema hash {certificate.SchemaHash}" } ), certificate);
         }
 
         /// <summary>
-        /// Makes the base from nothing: an empty database, every Rock migration applied by EF's own tool (the way Rock's
-        /// developers run Update-Database), then Rock's own start-up steps and first-night jobs, and a stamp of the Rock version.
-        /// About 10 minutes.
+        /// Makes the base from nothing: an empty database, Rock's installer run by EF's own tool (the way Rock's
+        /// developers run Update-Database), then Rock's own start-up steps and first-night jobs, and last the stamp:
+        /// the Rock version, the checkout's commit, and the schema hash. About 10 minutes.
         /// </summary>
         public static void Create( SqlServer sql, string database, RockRelease rock )
         {
-            Console.WriteLine( $"Creating the trusted base {database} from Rock {rock.Version} ({rock.MigrationIds.Count} migrations). This takes about 10 minutes." );
+            Console.WriteLine( $"Creating the trusted base {database} from Rock {rock.Version} at commit {rock.Commit}. This takes about 10 minutes." );
             sql.Drop( database );
             sql.Execute( "master", $"CREATE DATABASE [{database}];" );
 
@@ -188,7 +203,7 @@ SELECT ( SELECT COUNT(*) FROM [Person] WHERE [ForeignKey] LIKE 'SampleData:%' )
                 {
                     if ( e.Data?.StartsWith( "Applying explicit migration" ) == true && ++applied % 100 == 0 )
                     {
-                        Console.WriteLine( $"  {applied} of {rock.MigrationIds.Count} migrations" );
+                        Console.WriteLine( $"  {applied} migrations applied" );
                     }
                 };
                 var errors = new StringBuilder();
@@ -211,9 +226,15 @@ SELECT ( SELECT COUNT(*) FROM [Person] WHERE [ForeignKey] LIKE 'SampleData:%' )
             Console.WriteLine( "  Running Rock's start-up steps" );
             Console.WriteLine( $"  {RockRunner.Run( rock, sql, database, "startup" ).Trim()}" );
 
-            // A Rock database stores no version number, so the base carries one: the Rock it was made from.
-            sql.Execute( database, $"EXEC sys.sp_addextendedproperty @name = N'{VersionProperty}', @value = N'{rock.Version.Replace( "'", "''" )}';" );
+            // The stamp goes on last, in one batch, so only a base whose every step finished has one. Certify trusts the
+            // base by it: the Rock it was made from, and the schema it had then.
+            sql.Execute( database, $@"
+EXEC sys.sp_addextendedproperty @name = N'{VersionProperty}', @value = N'{Quote( rock.Version )}';
+EXEC sys.sp_addextendedproperty @name = N'{CommitProperty}', @value = N'{Quote( rock.Commit )}';
+EXEC sys.sp_addextendedproperty @name = N'{SchemaHashProperty}', @value = N'{SchemaHash( sql, database )}';" );
         }
+
+        private static string Quote( string value ) => value.Replace( "'", "''" );
 
         private static string SchemaHash( SqlServer sql, string database )
         {

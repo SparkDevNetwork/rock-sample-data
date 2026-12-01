@@ -63,7 +63,7 @@ The contract is the list of every Rock table, column, Guid, and stored procedure
 
 ### Shared machine resources
 
-The verify tool names its own databases after the worktree it runs from (`RockSampleVerify-notes-core-1`, or `RockSampleVerify-main-core-1` from the main checkout), so runs from different worktrees never touch each other. They all copy from one trusted base, `RockSampleVerify-base`. A run holds a shared lock on it while it runs, and takes an exclusive lock only to rebuild a stale base, so a rebuild waits for every running verification. `--run <tag>` sets the tag by hand.
+The verify tool names its own databases after the worktree it runs from (`RockSampleVerify-notes-core-1`, or `RockSampleVerify-main-core-1` from the main checkout), so runs from different worktrees never touch each other. They all copy from one trusted base, `RockSampleVerify-base`. A run holds a shared lock on it while it runs, and takes an exclusive lock only to rebuild a stale base, so a rebuild waits for every running verification. A base is stale when the stamp verify wrote on it does not match the checkout's Rock version and commit, or its schema changed (decision D-nomigration-1). `--run <tag>` sets the tag by hand.
 
 Scratch databases for your own loads follow the same idea: name them after your branch, and never touch one another session made.
 
@@ -236,7 +236,7 @@ Today it lists Rock 21 (21.0.2, a develop commit) and Rock 20 (20.0.10, a releas
 When Rock ships a new dot release of a supported major:
 
 1. Change that major's entry to the new version and ref, on a branch.
-2. Build the new Rock and run the verify tool against it, as the dry run does.
+2. Build the new Rock and run the verify tool against it, as the dry run does. The new commit makes verify rebuild its trusted base first, about 10 minutes.
 3. If every package passes, land the change. Churches on the new dot release already get the published packages, so no release is needed. The next release builds on the new dot release.
 4. If a check fails, fix it on the branch and release a new version. Its packages replace that major's in the index.
 

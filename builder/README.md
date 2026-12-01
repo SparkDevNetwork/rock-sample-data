@@ -14,9 +14,9 @@ That writes every dataset's package to `../packages/` (git ignores it). Each pac
 
 | Option | Meaning |
 |---|---|
-| `--rock <folder>` | A Rock checkout. The package records its version (from `Directory.Build.props`), whose first number is the major release, and its newest migration (from `Rock.Migrations/Migrations`). The `ROCK_PATH` environment variable does the same. Required unless both values below are given. |
+| `--rock <folder>` | A git checkout of Rock. The package records its version (from `Directory.Build.props`), whose first number is the major release, and its commit (decision D-nomigration-1). The builder reads none of Rock's migrations. The `ROCK_PATH` environment variable does the same. Required unless both values below are given. |
 | `--rock-version` | The Rock version, for example `21.0.2`. Its first number is the package's major release. Wins over the checkout's. |
-| `--rock-migration` | The newest migration Id, for example `202609222138362_AddWorkflowBuilder`. Wins over the checkout's. |
+| `--rock-commit` | The Rock checkout's full commit hash. Wins over the checkout's. The verify tool refuses a package whose commit is not its checkout's. |
 | `--dataset` | One dataset (`core-1`, `core-3`, or `full-7`), or `all` (the default). |
 | `--out <folder>` | Where to write packages. Defaults to `../packages`. |
 | `--profile` | The calibration profile in `../calibration/profiles/`. Defaults to `sample-church`. |

@@ -58,7 +58,10 @@ namespace RockSampleData.Verify
             Release();
             if ( !TryTake( mode, 0 ) )
             {
-                Console.WriteLine( $"  Waiting for another verify run to finish with {_resource} ({mode.ToLowerInvariant()} lock)..." );
+                // Shared locks never block each other, so a shared wait means another run is rebuilding the base, or waits to.
+                Console.WriteLine( mode == "Shared"
+                    ? $"  Waiting for another verify run to rebuild {_resource}, which takes about 10 minutes (shared lock)..."
+                    : $"  Waiting for other verify runs to finish with {_resource} before rebuilding it (exclusive lock)..." );
                 if ( !TryTake( mode, -1 ) )
                 {
                     throw new InvalidOperationException( $"Could not lock {_resource}." );

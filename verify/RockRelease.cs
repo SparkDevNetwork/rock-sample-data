@@ -15,7 +15,6 @@
 // </copyright>
 //
 
-using System.Text.RegularExpressions;
 using System.Xml.Linq;
 
 namespace RockSampleData.Verify
@@ -25,26 +24,15 @@ namespace RockSampleData.Verify
     /// </summary>
     internal sealed class RockRelease
     {
-        private static readonly Regex MigrationId = new Regex( @"IMigrationMetadata\.Id\s*\{\s*get\s*\{\s*return\s*""([^""]+)""" );
-        private static readonly Regex HotfixNumber = new Regex( @"\[MigrationNumber\(\s*(\d+)" );
-
         public string CheckoutPath { get; private set; }
 
         public string Version { get; private set; }
 
         /// <summary>
-        /// Every migration Id in Rock.Migrations, sorted. A migration's file name is not always its Id,
-        /// so the Ids come from each migration's designer file.
+        /// The checkout's full commit hash. It names the exact Rock code, so the trusted base and the
+        /// packages are matched to the checkout by it (decision D-nomigration-1).
         /// </summary>
-        public List<string> MigrationIds { get; private set; }
-
-        public string NewestMigration => MigrationIds.Last();
-
-        /// <summary>
-        /// Every hotfix migration number in Rock/Plugin/HotFixes. Rock applies these as plugin migrations when it starts,
-        /// so two patch releases with the same EF migrations still differ here.
-        /// </summary>
-        public List<int> HotfixNumbers { get; private set; }
+        public string Commit { get; private set; }
 
         public string BinPath => Path.Combine( CheckoutPath, "RockWeb", "bin" );
 
@@ -61,31 +49,13 @@ namespace RockSampleData.Verify
             var version = XDocument.Load( props ).Descendants().FirstOrDefault( e => e.Name.LocalName == "Version" )?.Value.Trim()
                 ?? throw new InvalidOperationException( $"{props} has no Version." );
 
-            var migrations = Directory.GetFiles( Path.Combine( checkoutPath, "Rock.Migrations", "Migrations" ), "*.cs", SearchOption.AllDirectories )
-                .Where( f => f.EndsWith( ".designer.cs", StringComparison.OrdinalIgnoreCase ) )
-                .Select( f => MigrationId.Match( File.ReadAllText( f ) ) )
-                .Where( m => m.Success )
-                .Select( m => m.Groups[1].Value )
-                .Distinct()
-                .OrderBy( id => id, StringComparer.Ordinal )
-                .ToList();
-            if ( migrations.Count == 0 )
+            var commit = Git.Commit( checkoutPath );
+            if ( string.IsNullOrEmpty( commit ) )
             {
-                throw new InvalidOperationException( $"{checkoutPath} has no Rock migrations." );
+                throw new InvalidOperationException( $"Git could not read the commit of the Rock checkout {checkoutPath}. Verify needs a git checkout of Rock." );
             }
 
-            var hotfixFolder = Path.Combine( checkoutPath, "Rock", "Plugin", "HotFixes" );
-            var hotfixes = Directory.Exists( hotfixFolder )
-                ? Directory.GetFiles( hotfixFolder, "*.cs" )
-                    .Select( f => HotfixNumber.Match( File.ReadAllText( f ) ) )
-                    .Where( m => m.Success )
-                    .Select( m => int.Parse( m.Groups[1].Value ) )
-                    .Distinct()
-                    .OrderBy( n => n )
-                    .ToList()
-                : new List<int>();
-
-            var release = new RockRelease { CheckoutPath = checkoutPath, Version = version, MigrationIds = migrations, HotfixNumbers = hotfixes };
+            var release = new RockRelease { CheckoutPath = checkoutPath, Version = version, Commit = commit };
             if ( !File.Exists( Path.Combine( release.BinPath, "Rock.dll" ) ) || !File.Exists( Path.Combine( release.BinPath, "Rock.Migrations.dll" ) ) )
             {
                 throw new InvalidOperationException( $"{release.BinPath} has no Rock.dll and Rock.Migrations.dll. Build the Rock checkout first." );
