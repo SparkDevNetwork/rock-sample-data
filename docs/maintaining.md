@@ -27,7 +27,7 @@ Each piece of work gets its own branch in its own folder (a git worktree), so no
 git worktree add -b notes ../rock-sample-data-notes main
 ```
 
-The main checkout, `rock-sample-data`, only takes merges. The hooks in `.githooks` enforce it: `pre-commit` refuses an ordinary commit on `main`, and `pre-merge-commit` refuses a merge into `main` that still has a placeholder decision. Turn them on once per clone (see [AGENTS.md](../AGENTS.md#setup-once-per-clone)). A person who truly needs a direct commit on `main` can set `ALLOW_MAIN_COMMIT=1` for that one command.
+The main checkout, `rock-sample-data`, only takes merges. The hooks in `.githooks` enforce it: `pre-commit` refuses an ordinary commit on `main`, and `pre-merge-commit` refuses a merge into `main` that still has a placeholder decision, or that changes or removes a Guid that has shipped (the [Guid check](verification.md#guid-check)). Turn them on once per clone (see [AGENTS.md](../AGENTS.md#setup-once-per-clone)). A person who truly needs a direct commit on `main` can set `ALLOW_MAIN_COMMIT=1` for that one command.
 
 Merge `main` into your branch often: when you start, before each verify run, and before you hand off. Small pieces that land the same day rarely conflict.
 
@@ -128,7 +128,7 @@ Keep the coordinator and the integrator in separate sessions. The integrator spe
 
 Tests and documentation rely on Cast people. Treat a change like a code change:
 
-- Never change a Guid.
+- Never change a Guid. The merge hook and the release workflow run `node validation/check-guids.js`, which fails when a Guid that has shipped changed or is gone.
 - Do not change a name, age, or relationship that a test or help article may rely on, unless you also fix what depends on it.
 - Keep the status rules: a Leading person leads a group; an Engaged person gives, serves, or is in a group (a child counts when an adult at home does).
 

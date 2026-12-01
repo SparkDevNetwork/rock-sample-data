@@ -24,6 +24,7 @@ All of this runs when the data is made, never when a church installs it. The one
 | [Reporting check](#reporting-check) | Before every pull request that changes data views or categories | Every data view is filed under a church category, points only at views that exist, never loops, names real step types, and sits under the same lock as any locked view it builds on, every flow audience in Sample Data carries the email guard, and every personalization segment on a locked view is locked the same way. |
 | [Adaptive messages check](#adaptive-messages-check) | Before every pull request that changes adaptive messages | Every adaptation names real segments, each message ends with a fallback that has none, and its text has the right fields, lengths, links, and approved images. |
 | [Staff updates check](#staff-updates-check) | Before every pull request that changes the staff homepage | Every staff update piece names a real occasion, an approved image, and a staff author with a photo, and fits Rock's homepage. |
+| [Guid check](#guid-check) | Before every merge into `main`, and in every release run | Every Cast and campus Guid that has shipped is unchanged, and its record is still there. |
 | [Package self-check](#package-self-check) | Every time the builder writes a package | A package that would fail to load is never written. |
 | [Trusted base](#trusted-base) | Verify tool, before publishing | Every load starts from a clean copy of exactly this Rock release. |
 | [Contract schema](#contract-schema) | Verify tool | Everything the loader depends on still exists in this Rock, unchanged. |
@@ -111,6 +112,12 @@ These need only Node.js, so every contributor runs them.
 **What it does.** `node content/internal-news/check-news.js` reads `content/internal-news/updates.json` and `configuration/staff-homepage.json`. Keys are unique. Every dated piece names an occasion the loader dates, or a calendar event, and a week offset from -4 to 12. Every feature shows an approved event image, and every article's author is a staff member with a staff photo. Titles are 5 to 60 characters and paragraphs 20 to 250, in plain characters with no Lava, HTML, or web addresses. There are enough evergreen features and authors to fill a year. The settings have Rock's Guids, an https link, article counts of one to three, and Quick Links that are Rock routes.
 
 **Why it's there.** The loader writes the text into Rock's homepage as it is, so a mistake here shows on every staff member's screen.
+
+### Guid check
+
+**What it does.** `node validation/check-guids.js` compares this working tree with the newest release tag in its history. Every Cast household, person, and group, and every campus and campus location, that shipped in that tag must still be here with the same Guid (decision 408). A record may take a new key or move to another household, as long as its Guid stays. Case alone is no change, since Rock stores a Guid without case. `--against <tag>` compares with another tag. The check needs git and the release tags (`git fetch --tags`). The merge hook runs it before every merge into `main`. The release workflow runs it in the Plan job, against the newest release tag other than its own.
+
+**Why it's there.** Tests, help articles, and demos find Cast people and campuses by Guid. A changed Guid would break them quietly, long after the change that caused it.
 
 ## When packages are built
 

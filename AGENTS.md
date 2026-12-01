@@ -35,7 +35,7 @@ The first line turns on the hooks that guard `main`. The second makes every merg
 ## Handing off
 
 10. **Hand finished work to the integrator.** When your branch is ready, message the integrator session with the branch name, what changed, the checks you ran, and a **Docs and site** line (rule 15). The integrator merges `main` into the branch, numbers decisions, re-records the contract, runs verify, merges into `main`, and pushes once the person running it agrees. Feature sessions do not merge into `main`, except in solo mode (rule 12).
-11. **Before you hand off,** run `node cast/validate-cast.js`, `node validation/check-standards.js`, any checker for content you changed, and the verify tool on your branch. Update `docs/decisions.md` (with placeholders), `docs/roadmap.md`, any README your change affects, and the docs and site pages in rule 15.
+11. **Before you hand off,** run `node cast/validate-cast.js`, `node validation/check-standards.js`, `node validation/check-guids.js`, any checker for content you changed, and the verify tool on your branch. Update `docs/decisions.md` (with placeholders), `docs/roadmap.md`, any README your change affects, and the docs and site pages in rule 15.
 12. **Solo mode.** When only one session is working in the repository, the person may tell it to land its own branch, for example: "You are the only session working. Land it yourself." The session then follows the integrator's steps itself. Never assume solo mode. A session cannot see other sessions, so only the person can turn it on. A branch that changes only documentation (`.md` files outside `cast/` and `content/`) may skip the package build and verify.
 
 ## Writing
