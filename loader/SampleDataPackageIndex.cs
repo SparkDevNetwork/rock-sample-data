@@ -128,8 +128,7 @@ namespace RockSampleData.Loader
                 entry.Size,
                 RockMajor( entry, position ),
                 MinimumLoaderVersion( entry.MinimumLoaderVersion, position ),
-                Required( entry.RockVersion, "rockVersion" ),
-                Required( entry.RockMigration, "rockMigration" ) );
+                Required( entry.RockVersion, "rockVersion" ) );
         }
 
         /// <summary>
@@ -171,6 +170,15 @@ namespace RockSampleData.Loader
             public List<IndexFileEntry> Packages { get; set; }
         }
 
+        /*
+            12/01/26 - CLAUDE
+
+            The index still carries rockMigration: loaders through 0.1.0-alpha.19 refuse an entry without
+            it, and loaders before 0.1.0-alpha.13 match packages by it. This loader ignores it and never
+            requires it, so it reads an index that leaves it out.
+
+            Reason: The loader reads none of Rock's migrations (decision D-rockmigration-1).
+        */
         private sealed class IndexFileEntry
         {
             public string Dataset { get; set; }
@@ -206,8 +214,6 @@ namespace RockSampleData.Loader
             public string MinimumLoaderVersion { get; set; }
 
             public string RockVersion { get; set; }
-
-            public string RockMigration { get; set; }
         }
     }
 
@@ -216,7 +222,7 @@ namespace RockSampleData.Loader
     /// </summary>
     public sealed class SampleDataPackageIndexEntry
     {
-        internal SampleDataPackageIndexEntry( string dataset, string name, string description, string bestFor, IReadOnlyList<string> highlights, int people, int households, int campuses, int typicalInstallSeconds, int databaseSpaceMegabytes, string version, string url, string sha256, long size, int rockMajor, string minimumLoaderVersion, string rockVersion, string rockMigration )
+        internal SampleDataPackageIndexEntry( string dataset, string name, string description, string bestFor, IReadOnlyList<string> highlights, int people, int households, int campuses, int typicalInstallSeconds, int databaseSpaceMegabytes, string version, string url, string sha256, long size, int rockMajor, string minimumLoaderVersion, string rockVersion )
         {
             RockMajor = rockMajor;
             MinimumLoaderVersion = minimumLoaderVersion;
@@ -235,7 +241,6 @@ namespace RockSampleData.Loader
             Sha256 = sha256;
             Size = size;
             RockVersion = rockVersion;
-            RockMigration = rockMigration;
         }
 
         /// <summary>
@@ -327,12 +332,6 @@ namespace RockSampleData.Loader
         /// The exact Rock the package was built and verified on, for example "21.0.2".
         /// </summary>
         public string RockVersion { get; }
-
-        /// <summary>
-        /// The newest migration of that Rock. Loaders before 0.1.0-alpha.13 match packages by it, so the
-        /// index keeps it for them. Newer loaders use <see cref="IsInstallableOn"/>.
-        /// </summary>
-        public string RockMigration { get; }
 
         /// <summary>
         /// True when this loader can install the package on a Rock, for example "20.0.10": the Rock is the

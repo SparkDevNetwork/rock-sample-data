@@ -101,6 +101,9 @@ var checks = new (string Name, string Actual, string Expected)[]
     ("Package index with the card fields and fields this loader does not know",
         Card( Signed( Index( "\"bestFor\": \"Tests.\", \"highlights\": [ \"Photos\", \" \", \"Giving\" ], \"households\": 87, \"typicalInstallSeconds\": 10, \"databaseSpaceMegabytes\": 1400, \"futureField\": { \"nested\": [ 1, 2 ] }," ) ) ),
         "core-1|Tests.|2|185|87|1|10|1400"),
+    ("Package index entry with no rockMigration (decision D-rockmigration-1)",
+        Read( () => Card( Signed( Index( "" ).Replace( ", \"rockMigration\": \"202610141827486_CodeGenerated_20261014\"", string.Empty ) ) ) ),
+        "core-1||0|185|0|1|0|0"),
     ("Loader versions in order",
         string.Join( ",", new[] { "1.0.0", "0.1.0-alpha.13", "0.1.0", "0.1.0-alpha.9", "1.0.0-rc.1", "0.1.0-beta", "0.1.0-alpha.13+abc" }
             .OrderBy( v => v, Comparer<string>.Create( LoaderVersion.Compare ) ) ),

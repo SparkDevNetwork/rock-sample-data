@@ -15,8 +15,6 @@
 // </copyright>
 //
 
-using System.Globalization;
-
 using RockSampleData.Loader.Database;
 using RockSampleData.Loader.Packages;
 
@@ -56,9 +54,8 @@ namespace RockSampleData.Loader
 
         private static readonly Guid RestUserRecordTypeGuid = new Guid( "E2261A84-831D-4234-9BE0-4D628BBE751E" );
 
-        private DatabaseReadiness( string newestMigration, string rockVersion, int existingPeopleCount, List<string> problems, bool isRockMismatch )
+        private DatabaseReadiness( string rockVersion, int existingPeopleCount, List<string> problems, bool isRockMismatch )
         {
-            NewestMigration = newestMigration;
             RockVersion = rockVersion;
             ExistingPeopleCount = existingPeopleCount;
             Problems = problems;
@@ -69,16 +66,6 @@ namespace RockSampleData.Loader
         /// True when there are no problems.
         /// </summary>
         public bool IsReady => Problems.Count == 0;
-
-        /// <summary>
-        /// The database's newest Rock migration, for a person to read. On a Rock built by Rock's SQL
-        /// migration runner it is the number from the RockMigration table, for example "20261201150510".
-        /// On an older Rock it is the Entity Framework Id from __MigrationHistory, for example
-        /// "202610141827486_CodeGenerated_20261014". Null when it has none. The loader does not read it:
-        /// loaders before 0.1.0-alpha.13 matched packages by it, and Rock versions now come from
-        /// <see cref="RockVersion"/>.
-        /// </summary>
-        public string NewestMigration { get; }
 
         /// <summary>
         /// The Rock the database belongs to, for example "20.0.10", as the check was given it or read it
@@ -111,28 +98,22 @@ namespace RockSampleData.Loader
             /*
                 12/01/26 - CLAUDE
 
-                Rock keeps its migration history in one of two tables. Rock's SQL migration runner, which
-                builds new databases on Rock's develop branch, writes [RockMigration], whose MigrationId is
-                a BIGINT such as 20261201150510, and never creates __MigrationHistory. Older Rocks, built
-                with Entity Framework, write __MigrationHistory, whose MigrationId is a string such as
-                202610141827486_CodeGenerated_20261014. A database the runner upgraded from an Entity
-                Framework Rock has both, and [RockMigration] is the one the runner keeps current.
+                A Rock database is known by its Person and DefinedValue tables, the two the people check
+                below reads. The loader reads none of Rock's migration tables. Rock's develop branch builds
+                new databases with a SQL migration runner that never creates __MigrationHistory, and that
+                table is going away. The database's Rock comes from Rock.Version.dll (decision 52), not
+                from its migrations.
 
                 Reason: A new Rock built by the SQL migration runner must not be refused as "not a Rock
                 database" (decision D-rockmigration-1).
             */
             var problems = new List<string>();
-            var hasRockMigration = db.Scalar( "SELECT OBJECT_ID( N'[dbo].[RockMigration]' )" ) != null;
-            var hasMigrationHistory = hasRockMigration || db.Scalar( "SELECT OBJECT_ID( N'[dbo].[__MigrationHistory]' )" ) != null;
-            if ( !hasMigrationHistory || db.Scalar( "SELECT OBJECT_ID( N'[dbo].[Person]' )" ) == null )
+            if ( db.Scalar( "SELECT OBJECT_ID( N'[dbo].[Person]' )" ) == null || db.Scalar( "SELECT OBJECT_ID( N'[dbo].[DefinedValue]' )" ) == null )
             {
-                problems.Add( "This is not a Rock database: it has no Rock migrations or no Person table." );
-                return new DatabaseReadiness( null, rockVersion, 0, problems, false );
+                problems.Add( "This is not a Rock database: it has no Person or DefinedValue table." );
+                return new DatabaseReadiness( rockVersion, 0, problems, false );
             }
 
-            var newestMigration = hasRockMigration
-                ? ( db.Scalar( "SELECT MAX( [MigrationId] ) FROM [dbo].[RockMigration]" ) is long migrationId ? migrationId.ToString( CultureInfo.InvariantCulture ) : null )
-                : db.Scalar( "SELECT TOP 1 [MigrationId] FROM [__MigrationHistory] ORDER BY [MigrationId] DESC" ) as string;
             var parameters = FreshInstallPersonGuids.Select( ( guid, i ) => P( $"@Person{i}", guid ) ).ToList();
             parameters.Add( P( "@RestUser", RestUserRecordTypeGuid ) );
             var existingPeople = Convert.ToInt32( db.Scalar( $@"
@@ -154,7 +135,7 @@ WHERE [p].[Id] <> {AdminPersonId}
                 problems.Add( MismatchMessage( manifest, rockVersion ) );
             }
 
-            return new DatabaseReadiness( newestMigration, rockVersion, existingPeople, problems, isMismatch );
+            return new DatabaseReadiness( rockVersion, existingPeople, problems, isMismatch );
         }
 
         /// <summary>
