@@ -599,7 +599,9 @@ a.link-arrow:hover::after, a:hover .link-arrow::after { transform: translateX(4p
 .dataset-for { margin: 0; padding-top: 16px; border-top: 1px solid var(--line); font-weight: 600; }
 @media (max-width: 900px) { .dataset-grid { grid-template-columns: 1fr; } }
 
-.steps { list-style: none; counter-reset: step; padding: 0; margin: 0; display: grid; gap: 20px; }
+/* The column may be narrower than a long command, so the command scrolls in its own box. */
+.steps { list-style: none; counter-reset: step; padding: 0; margin: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
+.steps + .fine { margin-top: 24px; }
 .steps li { counter-increment: step; position: relative; padding-left: 56px; }
 .steps li::before { content: counter(step); position: absolute; left: 0; top: 0; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: var(--rock); color: #201A14; font-weight: 800; }
 .steps h3 { margin: 6px 0 10px; }

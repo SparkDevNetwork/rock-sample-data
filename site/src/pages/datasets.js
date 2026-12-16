@@ -136,9 +136,21 @@ module.exports = function datasets( { model } ) {
   </div>
 </section>
 
-<section class="section">
+<section class="section" id="install">
   <div class="wrap narrow">
-    ${sectionHead( { eyebrow: "Install it", title: "From the repository, in three steps." } )}
+    ${sectionHead( { eyebrow: "Install it", title: "On a web server, with one command.", lede: "For a demo, training, or test site with a new Rock database. The command finds the newest data for your Rock, checks that Spark signed it, and loads it." } )}
+    <ol class="steps reveal">
+      <li><h3>Stop the site</h3><p>Rock keeps settings in memory, so a running site would show old ones after the load.</p></li>
+      <li><h3>Run this on the web server, with your own password</h3><pre><code>dnx SparkDevNetwork.Rock.SampleData.Cli --yes --prerelease --dataset full-7 --site "C:\\inetpub\\wwwroot" --login-password "PickOne"</code></pre></li>
+      <li><h3>Start the site</h3><p>Sign in, and the church is there.</p></li>
+    </ol>
+    <p class="fine">You need the .NET 10 SDK on the server, and a Rock database with no people added. The command never names a version, so a script can run it every week. See <a href="${repoUrl}/blob/main/docs/demo-sites.md">Keep a demo or test site fresh</a> for the whole routine and a sample script.</p>
+  </div>
+</section>
+
+<section class="section section-sand">
+  <div class="wrap narrow">
+    ${sectionHead( { eyebrow: "Build it", title: "From the repository, in three steps." } )}
     <ol class="steps reveal">
       <li><h3>Check the data</h3><pre><code>node cast/validate-cast.js
 node validation/check-standards.js</code></pre></li>
@@ -151,7 +163,7 @@ dotnet run -- --package ../packages/core-1.zip --login-password "choose-one" --c
   </div>
 </section>
 
-<section class="section section-sand" id="after-install">
+<section class="section" id="after-install">
   <div class="wrap">
     ${sectionHead( { eyebrow: "After you install", title: "Know which Rock jobs to run.", lede: "Rock's background jobs keep a church's data current. The load already wrote most of what they would have, so most need nothing from you." } )}
     <div class="card-grid">

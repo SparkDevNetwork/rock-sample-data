@@ -56,6 +56,7 @@ The words this project uses, in alphabetical order.
 | **Legacy** | Data that came from Rock's earlier sample data (version 1.14.1). Legacy Cast families keep their Guids, and their new photos were made from the old ones. |
 | **Linkage** | The row that ties a registration instance to a calendar occurrence, with a public name, a URL slug, and an optional linked group. The event page shows Register through it. See [Event registrations](registrations.md). |
 | **Loader** | The library in `loader/` that installs a package into a fresh Rock database, generating every date for the install day. The loader CLI uses it, and Rock uses it through the `SparkDevNetwork.Rock.SampleData.Loader` NuGet package, which also builds for .NET Framework. |
+| **Loader CLI** | The loader's command line, in `loader-cli/`. On a server, it runs from nuget.org as the .NET tool `SparkDevNetwork.Rock.SampleData.Cli`, and downloads the newest package for the site's Rock. See [Keep a demo or test site fresh](demo-sites.md). |
 | **Location Locked** | A setting on a Rock address that stops Rock's address service from checking or moving it. Two Cast homes the service could not match are locked. See [Data Integrity](data-integrity.md). |
 | **Login** | A Rock Database login: a username and password that signs a person in to Rock. Every sample login uses the one password the person installing chose, and most people have none, as in a real church (decision 179). |
 | **Mass send** | An email, text, or push sent to 25 or more people at once. Calibration part 7 measures them. |
