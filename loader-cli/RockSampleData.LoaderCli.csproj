@@ -2,7 +2,7 @@
 
   <!--
     The loader CLI: loads a dataset package into a Rock database, for servers, developers, and test harnesses.
-    Each release publishes it to nuget.org as a .NET tool, with the loader's version (decision D-clilatest-5).
+    Each release publishes it to nuget.org as a .NET tool, with the loader's version (decision 417).
   -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>

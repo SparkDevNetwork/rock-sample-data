@@ -23,7 +23,7 @@ namespace RockSampleData.LoaderCli
 {
     /// <summary>
     /// Rock's sample data date: the system setting that tells Rock this database holds sample data. Rock's
-    /// impact statistics leave out a site that has it (decision D-clilatest-3).
+    /// impact statistics leave out a site that has it (decision 415).
     /// </summary>
     internal static class SampleDataDate
     {

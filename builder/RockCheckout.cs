@@ -25,7 +25,7 @@ namespace RockSampleData.Builder
     /// <summary>
     /// Reads which Rock a package is for from a Rock checkout: the version in Directory.Build.props,
     /// whose first number is the major release the package serves (decision 52), and the
-    /// checkout's commit (decision D-nomigration-1).
+    /// checkout's commit (decision 412).
     /// </summary>
     internal static class RockCheckout
     {

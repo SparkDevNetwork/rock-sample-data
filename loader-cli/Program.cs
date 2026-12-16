@@ -24,7 +24,7 @@ using RockSampleData.LoaderCli;
     harnesses. Rock's own installer uses the same loader library. The options are in the loader README,
     under "Loading a package".
 
-    It exits with 0 only when it did what it was asked, so a script can trust it (decision D-clilatest-4).
+    It exits with 0 only when it did what it was asked, so a script can trust it (decision 416).
 */
 const string everyOption = "Every option: https://github.com/SparkDevNetwork/rock-sample-data/blob/main/loader/README.md#loading-a-package";
 const string usage = @"Loads Rock Sample Data into a new Rock database.

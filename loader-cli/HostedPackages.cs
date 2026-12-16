@@ -26,7 +26,7 @@ namespace RockSampleData.LoaderCli
 {
     /// <summary>
     /// Spark's hosted packages: finds the newest one for a dataset and a Rock, and downloads it. It follows
-    /// the rules of Rock's Sample Data Installer block (decision D-clilatest-1).
+    /// the rules of Rock's Sample Data Installer block (decision 413).
     /// </summary>
     internal sealed class HostedPackages : IDisposable
     {

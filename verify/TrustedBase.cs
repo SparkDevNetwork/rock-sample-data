@@ -30,7 +30,7 @@ namespace RockSampleData.Verify
         did not finish, so verify rebuilds it once.
 
         Reason: Rock is moving to a SQL migration runner, and its migration tables are Rock's to change
-        (decision D-nomigration-1). The commit names the exact Rock code, which is what the migration and
+        (decision 412). The commit names the exact Rock code, which is what the migration and
         hotfix lists stood in for.
     */
 

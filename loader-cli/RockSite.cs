@@ -25,7 +25,7 @@ namespace RockSampleData.LoaderCli
 {
     /// <summary>
     /// The folder of an installed Rock site: where a load finds its Rock version, keys, and connection string
-    /// (decision D-clilatest-2). Messages name files, never the connection string or a key.
+    /// (decision 414). Messages name files, never the connection string or a key.
     /// </summary>
     internal sealed class RockSite
     {

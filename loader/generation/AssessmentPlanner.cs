@@ -520,7 +520,7 @@ namespace RockSampleData.Loader.Generation
 
         /// <summary>
         /// Who asks the person: their campus pastor, or the staff member named. No one asks themselves, so when that is the
-        /// person, such as a campus pastor taking a class, their supervisor asks (decision D-requester-1).
+        /// person, such as a campus pastor taking a class, their supervisor asks (decision 418).
         /// </summary>
         private int? Requester( string requestedBy, AssessmentPerson person )
         {

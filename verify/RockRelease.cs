@@ -30,7 +30,7 @@ namespace RockSampleData.Verify
 
         /// <summary>
         /// The checkout's full commit hash. It names the exact Rock code, so the trusted base and the
-        /// packages are matched to the checkout by it (decision D-nomigration-1).
+        /// packages are matched to the checkout by it (decision 412).
         /// </summary>
         public string Commit { get; private set; }
 

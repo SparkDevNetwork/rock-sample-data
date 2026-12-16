@@ -174,7 +174,7 @@ namespace RockSampleData.Loader
             12/01/26 - CLAUDE
 
             The index still carries rockMigration, because loaders through 0.1.0-alpha.19 refuse an entry
-            without it. Since decision D-nomigration-1 it is a stand-in that holds the Rock version. This
+            without it. Since decision 412 it is a stand-in that holds the Rock version. This
             loader ignores it and never requires it, so it reads an index that leaves it out.
 
             Reason: The loader reads none of Rock's migrations (decision 411).

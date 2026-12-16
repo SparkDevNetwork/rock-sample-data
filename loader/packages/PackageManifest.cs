@@ -112,7 +112,7 @@ namespace RockSampleData.Loader.Packages
 
         /// <summary>
         /// The commit of the Rock checkout the package was built and verified on, for example
-        /// "b34e15fc211b8593a29526f936f5cd830fc52b91" (decision D-nomigration-1). The verify tool
+        /// "b34e15fc211b8593a29526f936f5cd830fc52b91" (decision 412). The verify tool
         /// checks it matches the checkout it runs on. The loader does not read it. Null in packages
         /// built before it.
         /// </summary>

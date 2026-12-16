@@ -14,7 +14,7 @@ That writes every dataset's package to `../packages/` (git ignores it). Each pac
 
 | Option | Meaning |
 |---|---|
-| `--rock <folder>` | A git checkout of Rock. The package records its version (from `Directory.Build.props`), whose first number is the major release, and its commit (decision D-nomigration-1). The builder reads none of Rock's migrations. The `ROCK_PATH` environment variable does the same. Required unless both values below are given. |
+| `--rock <folder>` | A git checkout of Rock. The package records its version (from `Directory.Build.props`), whose first number is the major release, and its commit (decision 412). The builder reads none of Rock's migrations. The `ROCK_PATH` environment variable does the same. Required unless both values below are given. |
 | `--rock-version` | The Rock version, for example `21.0.2`. Its first number is the package's major release. Wins over the checkout's. |
 | `--rock-commit` | The Rock checkout's full commit hash. Wins over the checkout's. The verify tool refuses a package whose commit is not its checkout's. |
 | `--dataset` | One dataset (`core-1`, `core-3`, or `full-7`), or `all` (the default). |
