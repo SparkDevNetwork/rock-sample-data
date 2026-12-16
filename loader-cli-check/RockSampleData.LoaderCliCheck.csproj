@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Proves that the loader CLI downloads only what Spark signed, chooses the right package, and reads an
+    installed Rock site's settings. It needs no network and no database.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>RockSampleData.LoaderCliCheck</RootNamespace>
+    <AssemblyName>rock-sample-data-cli-check</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\loader-cli\RockSampleData.LoaderCli.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="published-index.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

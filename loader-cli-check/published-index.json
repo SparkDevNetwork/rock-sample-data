@@ -1,0 +1,157 @@
+{
+  "formatVersion": 1,
+  "packages": [
+    {
+      "dataset": "core-1",
+      "name": "Core 1",
+      "description": "The Cast at the main campus: hand-designed households, each with its own story. These families are in every dataset.",
+      "bestFor": "Automated tests, training, and everyday development.",
+      "highlights": [
+        "Families you can name in tests and help articles",
+        "Profile photos for nearly everyone",
+        "Three years of attendance, giving, groups, and serving",
+        "Scanned images of every check gift"
+      ],
+      "people": 208,
+      "households": 97,
+      "campuses": 1,
+      "typicalInstallSeconds": 32,
+      "databaseSpaceMegabytes": 1400,
+      "version": "0.1.0-alpha.19",
+      "url": "v0.1.0-alpha.19/rock-21/core-1.zip",
+      "sha256": "0ddd1511f336bd732c4efed3d6a59211d367daa28352a2d911b342b1bd0baa0f",
+      "size": 39961971,
+      "rockMajor": 21,
+      "minimumLoaderVersion": "0.1.0-alpha.19",
+      "rockVersion": "21.0.2",
+      "rockMigration": "202610141827486_CodeGenerated_20261014"
+    },
+    {
+      "dataset": "core-1",
+      "name": "Core 1",
+      "description": "The Cast at the main campus: hand-designed households, each with its own story. These families are in every dataset.",
+      "bestFor": "Automated tests, training, and everyday development.",
+      "highlights": [
+        "Families you can name in tests and help articles",
+        "Profile photos for nearly everyone",
+        "Three years of attendance, giving, groups, and serving",
+        "Scanned images of every check gift"
+      ],
+      "people": 208,
+      "households": 97,
+      "campuses": 1,
+      "typicalInstallSeconds": 32,
+      "databaseSpaceMegabytes": 1400,
+      "version": "0.1.0-alpha.19",
+      "url": "v0.1.0-alpha.19/rock-20/core-1.zip",
+      "sha256": "bb853e0a916c0b3cbbeb40bf54fa6256287e1dfff7331ef2e780a8abbbb1c59e",
+      "size": 39961968,
+      "rockMajor": 20,
+      "minimumLoaderVersion": "0.1.0-alpha.19",
+      "rockVersion": "20.0.10",
+      "rockMigration": "202610141827486_CodeGenerated_20261014"
+    },
+    {
+      "dataset": "core-3",
+      "name": "Core 3",
+      "description": "The Cast at the main campus, plus generated households at two more campuses. About half of the new households have photos.",
+      "bestFor": "Building and trying campus features, such as campus filters, reports, and check-in.",
+      "highlights": [
+        "Three campuses, each with its own people",
+        "The full Cast at the main campus",
+        "Scanned images of every check gift"
+      ],
+      "people": 439,
+      "households": 254,
+      "campuses": 3,
+      "typicalInstallSeconds": 42,
+      "databaseSpaceMegabytes": 1700,
+      "version": "0.1.0-alpha.19",
+      "url": "v0.1.0-alpha.19/rock-21/core-3.zip",
+      "sha256": "83f144ee8d751a1500cd30707435bd83d2d1a2b36c843a996a1eed744c7e85f2",
+      "size": 47779915,
+      "rockMajor": 21,
+      "minimumLoaderVersion": "0.1.0-alpha.19",
+      "rockVersion": "21.0.2",
+      "rockMigration": "202610141827486_CodeGenerated_20261014"
+    },
+    {
+      "dataset": "core-3",
+      "name": "Core 3",
+      "description": "The Cast at the main campus, plus generated households at two more campuses. About half of the new households have photos.",
+      "bestFor": "Building and trying campus features, such as campus filters, reports, and check-in.",
+      "highlights": [
+        "Three campuses, each with its own people",
+        "The full Cast at the main campus",
+        "Scanned images of every check gift"
+      ],
+      "people": 439,
+      "households": 254,
+      "campuses": 3,
+      "typicalInstallSeconds": 42,
+      "databaseSpaceMegabytes": 1700,
+      "version": "0.1.0-alpha.19",
+      "url": "v0.1.0-alpha.19/rock-20/core-3.zip",
+      "sha256": "a27208ca615d4d584e83f7f453f188cf73996bd333e6754ead5a56e1a97a12c0",
+      "size": 47779913,
+      "rockMajor": 20,
+      "minimumLoaderVersion": "0.1.0-alpha.19",
+      "rockVersion": "20.0.10",
+      "rockMigration": "202610141827486_CodeGenerated_20261014"
+    },
+    {
+      "dataset": "full-7",
+      "name": "Full 7",
+      "description": "The Cast at the main campus, plus the Crowd: generated households at all seven campuses. Only the Cast has photos.",
+      "bestFor": "Demos, reports, and performance tests that need the volume of a large multisite church.",
+      "highlights": [
+        "Seven campuses, each with its own people",
+        "The same Cast as Core 1",
+        "Scanned images of the last 12 months of check gifts"
+      ],
+      "people": 25445,
+      "households": 17134,
+      "campuses": 7,
+      "typicalInstallSeconds": 304,
+      "databaseSpaceMegabytes": 14500,
+      "version": "0.1.0-alpha.19",
+      "url": "v0.1.0-alpha.19/rock-21/full-7.zip",
+      "sha256": "e26f3500d085c41446e188b7febc6b6bbab7aa6267e8f588332eb6cc2513fe15",
+      "size": 47669481,
+      "rockMajor": 21,
+      "minimumLoaderVersion": "0.1.0-alpha.19",
+      "rockVersion": "21.0.2",
+      "rockMigration": "202610141827486_CodeGenerated_20261014"
+    },
+    {
+      "dataset": "full-7",
+      "name": "Full 7",
+      "description": "The Cast at the main campus, plus the Crowd: generated households at all seven campuses. Only the Cast has photos.",
+      "bestFor": "Demos, reports, and performance tests that need the volume of a large multisite church.",
+      "highlights": [
+        "Seven campuses, each with its own people",
+        "The same Cast as Core 1",
+        "Scanned images of the last 12 months of check gifts"
+      ],
+      "people": 25445,
+      "households": 17134,
+      "campuses": 7,
+      "typicalInstallSeconds": 304,
+      "databaseSpaceMegabytes": 14500,
+      "version": "0.1.0-alpha.19",
+      "url": "v0.1.0-alpha.19/rock-20/full-7.zip",
+      "sha256": "66773ea9eb49228bcdfd081b0c13ccda8a6d234a44767f0a90f98a4402fa070a",
+      "size": 47669481,
+      "rockMajor": 20,
+      "minimumLoaderVersion": "0.1.0-alpha.19",
+      "rockVersion": "20.0.10",
+      "rockMigration": "202610141827486_CodeGenerated_20261014"
+    }
+  ],
+  "signed": {
+    "keyId": "sampledata-index-1",
+    "algorithm": "ES256",
+    "payload": "ewogICJmb3JtYXRWZXJzaW9uIjogMSwKICAic2lnbmVkQXQiOiAiMjAyNi0xMS0zMFQxOTowNjo1Mi42MTRaIiwKICAicGFja2FnZXMiOiBbCiAgICB7CiAgICAgICJkYXRhc2V0IjogImNvcmUtMSIsCiAgICAgICJuYW1lIjogIkNvcmUgMSIsCiAgICAgICJkZXNjcmlwdGlvbiI6ICJUaGUgQ2FzdCBhdCB0aGUgbWFpbiBjYW1wdXM6IGhhbmQtZGVzaWduZWQgaG91c2Vob2xkcywgZWFjaCB3aXRoIGl0cyBvd24gc3RvcnkuIFRoZXNlIGZhbWlsaWVzIGFyZSBpbiBldmVyeSBkYXRhc2V0LiIsCiAgICAgICJiZXN0Rm9yIjogIkF1dG9tYXRlZCB0ZXN0cywgdHJhaW5pbmcsIGFuZCBldmVyeWRheSBkZXZlbG9wbWVudC4iLAogICAgICAiaGlnaGxpZ2h0cyI6IFsKICAgICAgICAiRmFtaWxpZXMgeW91IGNhbiBuYW1lIGluIHRlc3RzIGFuZCBoZWxwIGFydGljbGVzIiwKICAgICAgICAiUHJvZmlsZSBwaG90b3MgZm9yIG5lYXJseSBldmVyeW9uZSIsCiAgICAgICAgIlRocmVlIHllYXJzIG9mIGF0dGVuZGFuY2UsIGdpdmluZywgZ3JvdXBzLCBhbmQgc2VydmluZyIsCiAgICAgICAgIlNjYW5uZWQgaW1hZ2VzIG9mIGV2ZXJ5IGNoZWNrIGdpZnQiCiAgICAgIF0sCiAgICAgICJwZW9wbGUiOiAyMDgsCiAgICAgICJob3VzZWhvbGRzIjogOTcsCiAgICAgICJjYW1wdXNlcyI6IDEsCiAgICAgICJ0eXBpY2FsSW5zdGFsbFNlY29uZHMiOiAzMiwKICAgICAgImRhdGFiYXNlU3BhY2VNZWdhYnl0ZXMiOiAxNDAwLAogICAgICAidmVyc2lvbiI6ICIwLjEuMC1hbHBoYS4xOSIsCiAgICAgICJ1cmwiOiAidjAuMS4wLWFscGhhLjE5L3JvY2stMjEvY29yZS0xLnppcCIsCiAgICAgICJzaGEyNTYiOiAiMGRkZDE1MTFmMzM2YmQ3MzJjNGVmZWQzZDZhNTkyMTFkMzY3ZGFhMjgzNTJhMmQ5MTFiMzQyYjFiZDBiYWEwZiIsCiAgICAgICJzaXplIjogMzk5NjE5NzEsCiAgICAgICJyb2NrTWFqb3IiOiAyMSwKICAgICAgIm1pbmltdW1Mb2FkZXJWZXJzaW9uIjogIjAuMS4wLWFscGhhLjE5IiwKICAgICAgInJvY2tWZXJzaW9uIjogIjIxLjAuMiIsCiAgICAgICJyb2NrTWlncmF0aW9uIjogIjIwMjYxMDE0MTgyNzQ4Nl9Db2RlR2VuZXJhdGVkXzIwMjYxMDE0IgogICAgfSwKICAgIHsKICAgICAgImRhdGFzZXQiOiAiY29yZS0xIiwKICAgICAgIm5hbWUiOiAiQ29yZSAxIiwKICAgICAgImRlc2NyaXB0aW9uIjogIlRoZSBDYXN0IGF0IHRoZSBtYWluIGNhbXB1czogaGFuZC1kZXNpZ25lZCBob3VzZWhvbGRzLCBlYWNoIHdpdGggaXRzIG93biBzdG9yeS4gVGhlc2UgZmFtaWxpZXMgYXJlIGluIGV2ZXJ5IGRhdGFzZXQuIiwKICAgICAgImJlc3RGb3IiOiAiQXV0b21hdGVkIHRlc3RzLCB0cmFpbmluZywgYW5kIGV2ZXJ5ZGF5IGRldmVsb3BtZW50LiIsCiAgICAgICJoaWdobGlnaHRzIjogWwogICAgICAgICJGYW1pbGllcyB5b3UgY2FuIG5hbWUgaW4gdGVzdHMgYW5kIGhlbHAgYXJ0aWNsZXMiLAogICAgICAgICJQcm9maWxlIHBob3RvcyBmb3IgbmVhcmx5IGV2ZXJ5b25lIiwKICAgICAgICAiVGhyZWUgeWVhcnMgb2YgYXR0ZW5kYW5jZSwgZ2l2aW5nLCBncm91cHMsIGFuZCBzZXJ2aW5nIiwKICAgICAgICAiU2Nhbm5lZCBpbWFnZXMgb2YgZXZlcnkgY2hlY2sgZ2lmdCIKICAgICAgXSwKICAgICAgInBlb3BsZSI6IDIwOCwKICAgICAgImhvdXNlaG9sZHMiOiA5NywKICAgICAgImNhbXB1c2VzIjogMSwKICAgICAgInR5cGljYWxJbnN0YWxsU2Vjb25kcyI6IDMyLAogICAgICAiZGF0YWJhc2VTcGFjZU1lZ2FieXRlcyI6IDE0MDAsCiAgICAgICJ2ZXJzaW9uIjogIjAuMS4wLWFscGhhLjE5IiwKICAgICAgInVybCI6ICJ2MC4xLjAtYWxwaGEuMTkvcm9jay0yMC9jb3JlLTEuemlwIiwKICAgICAgInNoYTI1NiI6ICJiYjg1M2UwYTkxNmMwYjNjYmJlYjQwYmY1NGZhNjI1NjI4N2UxZGZmZjczMzFlZjJlNzgwYThhYmJiYjFjNTllIiwKICAgICAgInNpemUiOiAzOTk2MTk2OCwKICAgICAgInJvY2tNYWpvciI6IDIwLAogICAgICAibWluaW11bUxvYWRlclZlcnNpb24iOiAiMC4xLjAtYWxwaGEuMTkiLAogICAgICAicm9ja1ZlcnNpb24iOiAiMjAuMC4xMCIsCiAgICAgICJyb2NrTWlncmF0aW9uIjogIjIwMjYxMDE0MTgyNzQ4Nl9Db2RlR2VuZXJhdGVkXzIwMjYxMDE0IgogICAgfSwKICAgIHsKICAgICAgImRhdGFzZXQiOiAiY29yZS0zIiwKICAgICAgIm5hbWUiOiAiQ29yZSAzIiwKICAgICAgImRlc2NyaXB0aW9uIjogIlRoZSBDYXN0IGF0IHRoZSBtYWluIGNhbXB1cywgcGx1cyBnZW5lcmF0ZWQgaG91c2Vob2xkcyBhdCB0d28gbW9yZSBjYW1wdXNlcy4gQWJvdXQgaGFsZiBvZiB0aGUgbmV3IGhvdXNlaG9sZHMgaGF2ZSBwaG90b3MuIiwKICAgICAgImJlc3RGb3IiOiAiQnVpbGRpbmcgYW5kIHRyeWluZyBjYW1wdXMgZmVhdHVyZXMsIHN1Y2ggYXMgY2FtcHVzIGZpbHRlcnMsIHJlcG9ydHMsIGFuZCBjaGVjay1pbi4iLAogICAgICAiaGlnaGxpZ2h0cyI6IFsKICAgICAgICAiVGhyZWUgY2FtcHVzZXMsIGVhY2ggd2l0aCBpdHMgb3duIHBlb3BsZSIsCiAgICAgICAgIlRoZSBmdWxsIENhc3QgYXQgdGhlIG1haW4gY2FtcHVzIiwKICAgICAgICAiU2Nhbm5lZCBpbWFnZXMgb2YgZXZlcnkgY2hlY2sgZ2lmdCIKICAgICAgXSwKICAgICAgInBlb3BsZSI6IDQzOSwKICAgICAgImhvdXNlaG9sZHMiOiAyNTQsCiAgICAgICJjYW1wdXNlcyI6IDMsCiAgICAgICJ0eXBpY2FsSW5zdGFsbFNlY29uZHMiOiA0MiwKICAgICAgImRhdGFiYXNlU3BhY2VNZWdhYnl0ZXMiOiAxNzAwLAogICAgICAidmVyc2lvbiI6ICIwLjEuMC1hbHBoYS4xOSIsCiAgICAgICJ1cmwiOiAidjAuMS4wLWFscGhhLjE5L3JvY2stMjEvY29yZS0zLnppcCIsCiAgICAgICJzaGEyNTYiOiAiODNmMTQ0ZWU4ZDc1MWExNTAwY2QzMDcwNzQzNWJkODNkMmQxYTJiMzZjODQzYTk5NmExZWVkNzQ0YzdlODVmMiIsCiAgICAgICJzaXplIjogNDc3Nzk5MTUsCiAgICAgICJyb2NrTWFqb3IiOiAyMSwKICAgICAgIm1pbmltdW1Mb2FkZXJWZXJzaW9uIjogIjAuMS4wLWFscGhhLjE5IiwKICAgICAgInJvY2tWZXJzaW9uIjogIjIxLjAuMiIsCiAgICAgICJyb2NrTWlncmF0aW9uIjogIjIwMjYxMDE0MTgyNzQ4Nl9Db2RlR2VuZXJhdGVkXzIwMjYxMDE0IgogICAgfSwKICAgIHsKICAgICAgImRhdGFzZXQiOiAiY29yZS0zIiwKICAgICAgIm5hbWUiOiAiQ29yZSAzIiwKICAgICAgImRlc2NyaXB0aW9uIjogIlRoZSBDYXN0IGF0IHRoZSBtYWluIGNhbXB1cywgcGx1cyBnZW5lcmF0ZWQgaG91c2Vob2xkcyBhdCB0d28gbW9yZSBjYW1wdXNlcy4gQWJvdXQgaGFsZiBvZiB0aGUgbmV3IGhvdXNlaG9sZHMgaGF2ZSBwaG90b3MuIiwKICAgICAgImJlc3RGb3IiOiAiQnVpbGRpbmcgYW5kIHRyeWluZyBjYW1wdXMgZmVhdHVyZXMsIHN1Y2ggYXMgY2FtcHVzIGZpbHRlcnMsIHJlcG9ydHMsIGFuZCBjaGVjay1pbi4iLAogICAgICAiaGlnaGxpZ2h0cyI6IFsKICAgICAgICAiVGhyZWUgY2FtcHVzZXMsIGVhY2ggd2l0aCBpdHMgb3duIHBlb3BsZSIsCiAgICAgICAgIlRoZSBmdWxsIENhc3QgYXQgdGhlIG1haW4gY2FtcHVzIiwKICAgICAgICAiU2Nhbm5lZCBpbWFnZXMgb2YgZXZlcnkgY2hlY2sgZ2lmdCIKICAgICAgXSwKICAgICAgInBlb3BsZSI6IDQzOSwKICAgICAgImhvdXNlaG9sZHMiOiAyNTQsCiAgICAgICJjYW1wdXNlcyI6IDMsCiAgICAgICJ0eXBpY2FsSW5zdGFsbFNlY29uZHMiOiA0MiwKICAgICAgImRhdGFiYXNlU3BhY2VNZWdhYnl0ZXMiOiAxNzAwLAogICAgICAidmVyc2lvbiI6ICIwLjEuMC1hbHBoYS4xOSIsCiAgICAgICJ1cmwiOiAidjAuMS4wLWFscGhhLjE5L3JvY2stMjAvY29yZS0zLnppcCIsCiAgICAgICJzaGEyNTYiOiAiYTI3MjA4Y2E2MTVkNGQ1ODRlODNmN2Y0NTNmMTg4Y2Y3Mzk5NmJkMzMzZTY3NTRlYWQ1YTU2ZTFhOTdhMTJjMCIsCiAgICAgICJzaXplIjogNDc3Nzk5MTMsCiAgICAgICJyb2NrTWFqb3IiOiAyMCwKICAgICAgIm1pbmltdW1Mb2FkZXJWZXJzaW9uIjogIjAuMS4wLWFscGhhLjE5IiwKICAgICAgInJvY2tWZXJzaW9uIjogIjIwLjAuMTAiLAogICAgICAicm9ja01pZ3JhdGlvbiI6ICIyMDI2MTAxNDE4Mjc0ODZfQ29kZUdlbmVyYXRlZF8yMDI2MTAxNCIKICAgIH0sCiAgICB7CiAgICAgICJkYXRhc2V0IjogImZ1bGwtNyIsCiAgICAgICJuYW1lIjogIkZ1bGwgNyIsCiAgICAgICJkZXNjcmlwdGlvbiI6ICJUaGUgQ2FzdCBhdCB0aGUgbWFpbiBjYW1wdXMsIHBsdXMgdGhlIENyb3dkOiBnZW5lcmF0ZWQgaG91c2Vob2xkcyBhdCBhbGwgc2V2ZW4gY2FtcHVzZXMuIE9ubHkgdGhlIENhc3QgaGFzIHBob3Rvcy4iLAogICAgICAiYmVzdEZvciI6ICJEZW1vcywgcmVwb3J0cywgYW5kIHBlcmZvcm1hbmNlIHRlc3RzIHRoYXQgbmVlZCB0aGUgdm9sdW1lIG9mIGEgbGFyZ2UgbXVsdGlzaXRlIGNodXJjaC4iLAogICAgICAiaGlnaGxpZ2h0cyI6IFsKICAgICAgICAiU2V2ZW4gY2FtcHVzZXMsIGVhY2ggd2l0aCBpdHMgb3duIHBlb3BsZSIsCiAgICAgICAgIlRoZSBzYW1lIENhc3QgYXMgQ29yZSAxIiwKICAgICAgICAiU2Nhbm5lZCBpbWFnZXMgb2YgdGhlIGxhc3QgMTIgbW9udGhzIG9mIGNoZWNrIGdpZnRzIgogICAgICBdLAogICAgICAicGVvcGxlIjogMjU0NDUsCiAgICAgICJob3VzZWhvbGRzIjogMTcxMzQsCiAgICAgICJjYW1wdXNlcyI6IDcsCiAgICAgICJ0eXBpY2FsSW5zdGFsbFNlY29uZHMiOiAzMDQsCiAgICAgICJkYXRhYmFzZVNwYWNlTWVnYWJ5dGVzIjogMTQ1MDAsCiAgICAgICJ2ZXJzaW9uIjogIjAuMS4wLWFscGhhLjE5IiwKICAgICAgInVybCI6ICJ2MC4xLjAtYWxwaGEuMTkvcm9jay0yMS9mdWxsLTcuemlwIiwKICAgICAgInNoYTI1NiI6ICJlMjZmMzUwMGQwODVjNDE0NDZlMTg4YjdmZWJjNmI2YmJhYjdhYTYyNjdlOGY1ODgzMzJlYjZjYzI1MTNmZTE1IiwKICAgICAgInNpemUiOiA0NzY2OTQ4MSwKICAgICAgInJvY2tNYWpvciI6IDIxLAogICAgICAibWluaW11bUxvYWRlclZlcnNpb24iOiAiMC4xLjAtYWxwaGEuMTkiLAogICAgICAicm9ja1ZlcnNpb24iOiAiMjEuMC4yIiwKICAgICAgInJvY2tNaWdyYXRpb24iOiAiMjAyNjEwMTQxODI3NDg2X0NvZGVHZW5lcmF0ZWRfMjAyNjEwMTQiCiAgICB9LAogICAgewogICAgICAiZGF0YXNldCI6ICJmdWxsLTciLAogICAgICAibmFtZSI6ICJGdWxsIDciLAogICAgICAiZGVzY3JpcHRpb24iOiAiVGhlIENhc3QgYXQgdGhlIG1haW4gY2FtcHVzLCBwbHVzIHRoZSBDcm93ZDogZ2VuZXJhdGVkIGhvdXNlaG9sZHMgYXQgYWxsIHNldmVuIGNhbXB1c2VzLiBPbmx5IHRoZSBDYXN0IGhhcyBwaG90b3MuIiwKICAgICAgImJlc3RGb3IiOiAiRGVtb3MsIHJlcG9ydHMsIGFuZCBwZXJmb3JtYW5jZSB0ZXN0cyB0aGF0IG5lZWQgdGhlIHZvbHVtZSBvZiBhIGxhcmdlIG11bHRpc2l0ZSBjaHVyY2guIiwKICAgICAgImhpZ2hsaWdodHMiOiBbCiAgICAgICAgIlNldmVuIGNhbXB1c2VzLCBlYWNoIHdpdGggaXRzIG93biBwZW9wbGUiLAogICAgICAgICJUaGUgc2FtZSBDYXN0IGFzIENvcmUgMSIsCiAgICAgICAgIlNjYW5uZWQgaW1hZ2VzIG9mIHRoZSBsYXN0IDEyIG1vbnRocyBvZiBjaGVjayBnaWZ0cyIKICAgICAgXSwKICAgICAgInBlb3BsZSI6IDI1NDQ1LAogICAgICAiaG91c2Vob2xkcyI6IDE3MTM0LAogICAgICAiY2FtcHVzZXMiOiA3LAogICAgICAidHlwaWNhbEluc3RhbGxTZWNvbmRzIjogMzA0LAogICAgICAiZGF0YWJhc2VTcGFjZU1lZ2FieXRlcyI6IDE0NTAwLAogICAgICAidmVyc2lvbiI6ICIwLjEuMC1hbHBoYS4xOSIsCiAgICAgICJ1cmwiOiAidjAuMS4wLWFscGhhLjE5L3JvY2stMjAvZnVsbC03LnppcCIsCiAgICAgICJzaGEyNTYiOiAiNjY3NzNlYTllYjQ5MjI4YmNkZmQwODFiMGMxM2NjZGE4YTZkMjM0YTQ0NzY3ZjBhOTBmOThhNDQwMmZhMDcwYSIsCiAgICAgICJzaXplIjogNDc2Njk0ODEsCiAgICAgICJyb2NrTWFqb3IiOiAyMCwKICAgICAgIm1pbmltdW1Mb2FkZXJWZXJzaW9uIjogIjAuMS4wLWFscGhhLjE5IiwKICAgICAgInJvY2tWZXJzaW9uIjogIjIwLjAuMTAiLAogICAgICAicm9ja01pZ3JhdGlvbiI6ICIyMDI2MTAxNDE4Mjc0ODZfQ29kZUdlbmVyYXRlZF8yMDI2MTAxNCIKICAgIH0KICBdCn0K",
+    "signature": "TxELJJ/q2lKeEOVQnrwzYvWWPnkiB1nVskxfnAjnRjpMfkPT5r4YNrYNjUIxSMJAMe6j7Hg4HqqS++tjammQDg=="
+  }
+}

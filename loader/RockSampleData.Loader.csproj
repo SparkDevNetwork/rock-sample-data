@@ -17,7 +17,7 @@
 
   <PropertyGroup>
     <PackageId>SparkDevNetwork.Rock.SampleData.Loader</PackageId>
-    <Version>0.1.0-alpha.19</Version>
+    <Version>$(LoaderVersion)</Version>
     <Authors>Spark Development Network</Authors>
     <Description>Installs a Rock Sample Data dataset package into a fresh Rock database.</Description>
     <PackageLicenseFile>LICENSE.md</PackageLicenseFile>
@@ -66,6 +66,7 @@
     <InternalsVisibleTo Include="rock-sample-data-load" />
     <InternalsVisibleTo Include="rock-sample-data-verify" />
     <InternalsVisibleTo Include="rock-sample-data-compat-check" />
+    <InternalsVisibleTo Include="rock-sample-data-cli-check" />
   </ItemGroup>
 
 </Project>

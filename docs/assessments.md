@@ -31,6 +31,7 @@ Every result comes from real answers. The loader makes each person's answers, sc
 
 - **Adults only.** A person takes an assessment only as an adult in their family, 18 or older, and out of high school. No student or child has one.
 - **The senior pastor,** Pete Foster, has no supervisor, so Pete takes all five without a request.
+- **No one asks themselves.** When a campus pastor takes a class or leads a team, or the Groups Pastor leads a small group, their supervisor asks (decision 418).
 - **Nothing before adoption.** The church began using Rock's assessments 4 years before install day. Nothing is requested before then.
 - **Classes ask on night 1.** The issue asked for the request in week 3 of each class. But the current Starting Point class is only in its second week on install day, so a week 3 request would leave nobody pending. So the class asks on its first night, due on its third, when it talks about the results (decision 266).
 - **No workflows.** Rock's DISC Request and Request Assessment workflow types stay unused. The `Assessment` rows fill every screen.

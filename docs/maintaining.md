@@ -63,7 +63,7 @@ The contract is the list of every Rock table, column, Guid, and stored procedure
 
 ### Shared machine resources
 
-The verify tool names its own databases after the worktree it runs from (`RockSampleVerify-notes-core-1`, or `RockSampleVerify-main-core-1` from the main checkout), so runs from different worktrees never touch each other. They all copy from one trusted base, `RockSampleVerify-base`. A run holds a shared lock on it while it runs, and takes an exclusive lock only to rebuild a stale base, so a rebuild waits for every running verification. `--run <tag>` sets the tag by hand.
+The verify tool names its own databases after the worktree it runs from (`RockSampleVerify-notes-core-1`, or `RockSampleVerify-main-core-1` from the main checkout), so runs from different worktrees never touch each other. They all copy from one trusted base, `RockSampleVerify-base`. A run holds a shared lock on it while it runs, and takes an exclusive lock only to rebuild a stale base, so a rebuild waits for every running verification. A base is stale when the stamp verify wrote on it does not match the checkout's Rock version and commit, or its schema changed (decision 412). `--run <tag>` sets the tag by hand.
 
 Scratch databases for your own loads follow the same idea: name them after your branch, and never touch one another session made.
 
@@ -138,7 +138,7 @@ Tests and documentation rely on Cast people. Treat a change like a code change:
 - Keep every random choice seeded, so the same seed and anchor give the same data.
 - Keep packages data only. A file the loader needs goes into the package through the builder, and the loader reads it through the package, never from the repository.
 - If a change alters the package layout in a way an older loader cannot read, raise the package format version.
-- If packages start to need loader code that older loaders lack, such as a new part, a new configuration file, or a new field a part reads, raise `SampleDataPackage.MinimumLoaderVersion` to the release that will ship the change, and the loader project's `Version` with it (decision 158). A Rock keeps the loader it shipped with, so without this an older Rock would download a package it cannot load.
+- If packages start to need loader code that older loaders lack, such as a new part, a new configuration file, or a new field a part reads, raise `SampleDataPackage.MinimumLoaderVersion` to the release that will ship the change, and `LoaderVersion` in `Directory.Build.props` with it (decision 158). A Rock keeps the loader it shipped with, so without this an older Rock would download a package it cannot load.
 - A newer loader must still read every published package (decision 168). Make a new field in a model the loader reads nullable or give it a default, and treat a missing value as "off". `loader-compat-check` opens the configuration of every published release saved in `loader-compat-check/published/`, so a change that breaks one fails there before a release.
 - Run validation on Full 7 before and after your change. A change should not lower the share of values within tolerance without a written reason. See [Validation](../validation/README.md).
 - Watch the install time. Every verify receipt records each step's time and the load's peak space. Compare Full 7's receipt before and after a change that writes more rows, and update `typicalInstallSeconds` in its manifest when the time moves. Measure the card's numbers the way Rock's installer loads, with the loader CLI's `--no-checks` on fresh copies of the trusted base (decision 356): `typicalInstallSeconds` is the median of three loads, and `databaseSpaceMegabytes` is the data and log files after a load, added together and rounded up to the next 100 MB. See [Performance](performance.md).
@@ -151,10 +151,10 @@ The release workflow, `.github/workflows/release.yml`, publishes everything (dec
 |---|---|---|
 | Plan | Linux | Reads the version from the tag or the run's inputs, and the Rock releases from `release/rock-releases.json`, with each one's major release. Refuses two releases for one major, and, for a run that publishes, a version below the packages' minimum loader version (`release/check-minimum-loader.js`). |
 | Packages for Rock X | Windows, once per Rock major release | Checks out that major's Rock release, builds it with Visual Studio's MSBuild, starts SQL Server, writes every dataset's package, runs the verify tool, and runs the publishing gate. Saves the packages and receipts as an artifact. |
-| Loader NuGet package | Windows | Runs `loader-compat-check` for both builds, then packs the loader (`SparkDevNetwork.Rock.SampleData.Loader`) with the release version, Source Link, symbols, the license, and the README. |
-| Publish | Windows, in the `release` environment | Runs the gate again, merges the index and signs it with Spark's key in Azure Key Vault, then pushes the loader to nuget.org, uploads the packages and receipts, and uploads the signed index last. Signing comes first, so a signing failure publishes nothing. |
+| Loader NuGet packages | Windows | Runs `loader-compat-check` for both builds and `loader-cli-check`. Packs the loader (`SparkDevNetwork.Rock.SampleData.Loader`) and the loader CLI (`SparkDevNetwork.Rock.SampleData.Cli`, a .NET tool) with the release version, Source Link, symbols, the license, and a README each. Then runs the packed CLI with `dnx`, as a server does, and checks its exit codes. |
+| Publish | Windows, in the `release` environment | Runs the gate again, merges the index and signs it with Spark's key in Azure Key Vault, then pushes the loader and the loader CLI to nuget.org, uploads the packages and receipts, and uploads the signed index last. Signing comes first, so a signing failure publishes nothing. |
 
-A run without "publish" stops after the first three jobs. That is a dry run.
+A run without "publish" stops after the first three jobs. That is a dry run, and it publishes nothing.
 
 ### Release a version
 
@@ -170,7 +170,7 @@ A run without "publish" stops after the first three jobs. That is a dry run.
 4. Approve the Publish job when GitHub asks.
 5. When the run published packages, save that release's configuration for the loader compatibility check, on a branch: make `loader-compat-check/published/<tag>/configuration/`, fill it with `git show <tag>:configuration/<file>` for each JSON file there, and add a check for it in `loader-compat-check/Program.cs` like the one for `v0.1.0-alpha.10`.
 
-A tag with a label, such as `v1.1.0-beta.1`, is a prerelease. NuGet lists the loader as a prerelease, and only `packages/index-prerelease.json` changes (decision 129). To try one in Rock, point the installer block at `https://storage.rockrms.com/sampledata/packages/index-prerelease.json`.
+A tag with a label, such as `v1.1.0-beta.1`, is a prerelease. NuGet lists the loader and the loader CLI as prereleases, and only `packages/index-prerelease.json` changes (decision 129). A demo or test site that loads with the CLI's `--dataset` gets it on its next load, unless it uses `--stable-only` (decision 413; see [Keep a demo or test site fresh](demo-sites.md)). To try one in Rock, point the installer block at `https://storage.rockrms.com/sampledata/packages/index-prerelease.json`.
 
 A manual run can also publish: run it on `main`, give a version, and tick "publish". Use this when a tag's run failed for a reason outside the repository. A run that failed partway can be run again: files already uploaded with the same bytes are skipped, and a version already on nuget.org is skipped.
 
@@ -194,6 +194,7 @@ Add a row for every tag, including failed ones.
 | `v0.1.0-alpha.17` | 2026-11-17 | Prerelease | Run 43970664946 on `14bee87` (tagged 2026-11-16, published 2026-11-17) published `SparkDevNetwork.Rock.SampleData.Loader` 0.1.0-alpha.17 and its symbols to nuget.org, and Core 1, Core 3, and Full 7 for Rock 21.0.2 and Rock 20.0.10 with `index-prerelease.json`, signed with `sampledata-index-1`. All 6 packages need loader 0.1.0-alpha.17, and the cards ask for 1,500, 1,800, and 14,300 MB. The Publish job's checkout step took 19 minutes on the runner, but the job passed with no re-run. New in it: reporting slices 1 to 8 (decisions 223 to 234), communication flows slices 1 to 4 (220 to 222, 235 to 243, and 244 to 249), connection celebrations (219), more Cast notes for Alisha Marble and Ted Decker, the Cast giving anchors (217 and 218), and the derived attribute value columns (244 to 249). |
 | `v0.1.0-alpha.18` | 2026-11-23 | Prerelease | Run 44823844688 on `8dfd13e` (tagged 2026-11-20, published 2026-11-23) published `SparkDevNetwork.Rock.SampleData.Loader` 0.1.0-alpha.18 to nuget.org, and Core 1, Core 3, and Full 7 for Rock 21.0.2 and Rock 20.0.10 with `index-prerelease.json`, signed with `sampledata-index-1`. All 6 packages need loader 0.1.0-alpha.18, and the cards ask for 1,300, 1,700, and 15,100 MB, measured with the in-load checks off (decision 356). New in it, decisions 250 to 356: assessments, person attribute polish, giving refunds and uncommon gifts, SMS and email snippets, Person Signals, Personal Links, Tags, mention notifications, Reminders, Step Workflows, duplicates, adaptive messages with their fallbacks and Leading layer, the staff homepage, eRA, Peer Network, Benevolence, women's groups, leader requirements, leaders from Ready to Lead, campus photos, checked addresses, and the rollback fix. |
 | `v0.1.0-alpha.19` | 2026-11-30 | Prerelease | Run 46451373720 on `6d41e92` (tagged and published 2026-11-30, after dry run 45560258376 on the same commit) published `SparkDevNetwork.Rock.SampleData.Loader` 0.1.0-alpha.19 and its symbols to nuget.org, and Core 1, Core 3, and Full 7 for Rock 21.0.2 and Rock 20.0.10 with `index-prerelease.json`, signed with `sampledata-index-1`. All 6 packages need loader 0.1.0-alpha.19. The cards ask for 1,400, 1,700, and 14,500 MB and say about 32, 42, and 304 seconds, measured per decision 356. New in it, decisions 357 to 406: real Crowd names, kiosks, check-in sessions and check-outs, Student Night, check-in configuration with test check-in and check-in relationships, history for Rock's metrics, the Data Integrity area, Crowd duplicates, the Ministry by Design metrics, and Student Night volunteers. |
+| `v0.1.0-alpha.20` | 2026-12-16 | Prerelease | Nothing published. Run 49830978940 on `7e44e42` failed verify on Core 3 for both Rocks: a campus pastor's open assessment request named no requester (decision 418). It depended on the install date, so dry run 46772094435 on the same commit passed on 2026-12-01. Core 1 and Full 7 passed. Per rule 18 in [AGENTS.md](../AGENTS.md), the next tag is `v0.1.0-alpha.21`. |
 
 `packages/index.json`, which Rock's installer block reads by default, stays empty until the first stable tag. The next one planned is `v1.0.0`.
 
@@ -213,7 +214,8 @@ Open the failed run in Actions, find the first failed step, and match it here.
 | Verify the packages, or the trusted base: "Rock's update job N failed" | One of Rock's one-time update jobs failed while the trusted base was built (decision 170). The verify tool saves the whole error, with Rock's stack trace, in a `rock-sample-data-runner-*-startup.log` in the temp folder. | Read the stack trace. A job that needs something only a web server provides (as the Lava engine and the `.ascx` block types did) needs the runner to set it up first; see `verify/rock-runner/Program.cs`. |
 | Verify the packages: rock-cleanup changed `Person.Age`, `AgeBracket`, daily counts, or a tithe metric on every package | The run crossed midnight on the database server's clock between the loads and Rock Cleanup (v0.1.0-alpha.11, which started after 5pm Arizona time on a UTC runner). Since decision 152, the runner keeps Arizona time and verify says "Rock Cleanup was not judged" instead. | "Re-run failed jobs" once the date has settled. Avoid starting a release in the hour before midnight Arizona time. |
 | Check the package: "symbols have no Source Link to this commit" | Before 2026-10-23, piping `tar` into `grep -q` failed at random. The check now extracts each `.pdb` to a file first. | If it comes back, check that the step still extracts to a file, then re-run. |
-| Sign in to nuget.org | The trusted publishing policy does not match: owner `SparkDevelopmentNetwork`, repository `SparkDevNetwork/rock-sample-data`, workflow `release.yml`, environment `release`, package `SparkDevNetwork.Rock.SampleData.Loader`, and `NUGET_USER` the user who made the policy. | Fix the policy or the variable, then "Re-run failed jobs". |
+| Sign in to nuget.org | The trusted publishing policy does not match: owner `SparkDevelopmentNetwork`, repository `SparkDevNetwork/rock-sample-data`, workflow `release.yml`, environment `release`, and `NUGET_USER` the user who made the policy. | Fix the policy or the variable, then "Re-run failed jobs". |
+| Push the loader CLI to nuget.org: `403` (Forbidden) | The trusted publishing policy does not cover `SparkDevNetwork.Rock.SampleData.Cli`. Its glob patterns name only the loader, or its scope allows only new versions of packages that already exist. The loader is already on nuget.org. No package was uploaded, and the index did not change. | Edit the policy as in step 3 of the one-time setup, then "Re-run failed jobs". The loader is skipped, and the rest publishes. |
 | Sign in to Azure: `AADSTS700213: No matching federated identity record` | The app's trust record does not match GitHub's token subject. This repository uses the immutable subject with IDs. | Set the trust as in step 2 of the one-time setup, then "Re-run failed jobs". |
 | Sign the package index: "Key Vault did not sign the index" with `Forbidden` | The release identity does not have the Sample Data Index Signer role on the active key. Nothing was published. | Assign it as in step 5 of the one-time setup, then "Re-run failed jobs". |
 | Sign the package index: "Key Vault's answer has no "signature", "result", or "value" field" | The Azure CLI on the runner names the signature differently than any version the script knows. Azure CLI 2.89 says `signature`. Nothing was published. | Add the new field name to `vaultSignature` in `release/sign-index.js` and to its self-test, on a branch, and tag the next version. |
@@ -236,7 +238,7 @@ Today it lists Rock 21 (21.0.2, a develop commit) and Rock 20 (20.0.10, a releas
 When Rock ships a new dot release of a supported major:
 
 1. Change that major's entry to the new version and ref, on a branch.
-2. Build the new Rock and run the verify tool against it, as the dry run does.
+2. Build the new Rock and run the verify tool against it, as the dry run does. The new commit makes verify rebuild its trusted base first, about 10 minutes.
 3. If every package passes, land the change. Churches on the new dot release already get the published packages, so no release is needed. The next release builds on the new dot release.
 4. If a check fails, fix it on the branch and release a new version. Its packages replace that major's in the index.
 
@@ -368,7 +370,14 @@ Front Door must pass on the blobs' own `Cache-Control` headers, or the index sta
 
 #### 3. nuget.org trusted publishing
 
-The loader is published as `SparkDevNetwork.Rock.SampleData.Loader`, owned by the `SparkDevelopmentNetwork` organization on nuget.org. The ID comes from `PackageId` in `loader/RockSampleData.Loader.csproj`, and the workflow reads it from there. The assembly and namespace stay `RockSampleData.Loader`.
+Each release publishes two packages, both owned by the `SparkDevelopmentNetwork` organization on nuget.org:
+
+| Package | What it is | Where its ID is set |
+|---|---|---|
+| `SparkDevNetwork.Rock.SampleData.Loader` | The loader library. Its assembly and namespace stay `RockSampleData.Loader`. | `loader/RockSampleData.Loader.csproj` |
+| `SparkDevNetwork.Rock.SampleData.Cli` | The loader CLI, a .NET tool. Its command is `rock-sample-data-load`. | `loader-cli/RockSampleData.LoaderCli.csproj` |
+
+The workflow reads each ID from its project's `PackageId`. Both get the release's version.
 
 Sign in to nuget.org as `jonedmiston` (an administrator of `SparkDevelopmentNetwork`), open your user name > Trusted Publishing, and add a GitHub Actions policy:
 
@@ -379,10 +388,12 @@ Sign in to nuget.org as `jonedmiston` (an administrator of `SparkDevelopmentNetw
 | Repository | `rock-sample-data` |
 | Workflow file | `release.yml` |
 | Environment | `release` |
+| Scopes | All, or "Push new packages and package versions". "Push only new package versions" is not enough, because the first release of a package creates its ID. |
+| Glob patterns and packages | `*`, or a pattern that matches both packages, such as `SparkDevNetwork.Rock.SampleData.*`. If the list names packages one by one, it needs both. |
 
 The workflow signs in as the nuget.org user named in `NUGET_USER`, which is `jonedmiston`: the profile name of the user who made the policy, not an email address. If nuget.org marks the policy as temporarily active, publish once before it expires, or make it again.
 
-The organization's verified prefix is `RockRMS.`, so this package shows no verified check mark until `SparkDevNetwork.` is reserved too. To reserve it, ask nuget.org support for a package ID prefix reservation for the organization.
+The organization's verified prefix is `RockRMS.`, so these packages show no verified check mark until `SparkDevNetwork.` is reserved too. To reserve it, ask nuget.org support for a package ID prefix reservation for the organization.
 
 #### 4. The release environment and its variables
 

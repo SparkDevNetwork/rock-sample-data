@@ -22,7 +22,8 @@ using RockSampleData.Loader.Packages;
 namespace RockSampleData.Verify
 {
     /// <summary>
-    /// Which commit of this repository ran the checks, and whether it had uncommitted changes.
+    /// Which commit of this repository ran the checks, and whether it had uncommitted changes, and
+    /// which commit a Rock checkout is.
     /// </summary>
     internal static class Git
     {
@@ -30,9 +31,17 @@ namespace RockSampleData.Verify
         {
             return new PackageSource
             {
-                Commit = Run( root, "rev-parse", "HEAD" ).Trim(),
+                Commit = Commit( root ),
                 IsModified = Run( root, "status", "--porcelain" ).Trim().Length > 0
             };
+        }
+
+        /// <summary>
+        /// The folder's full commit hash, or empty when it is not a git checkout.
+        /// </summary>
+        public static string Commit( string folder )
+        {
+            return Run( folder, "rev-parse", "HEAD" ).Trim();
         }
 
         private static string Run( string root, params string[] arguments )

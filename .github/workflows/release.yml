@@ -1,9 +1,9 @@
 # Publishes a release (decisions 127 to 130). For each Rock release in
 # release/rock-releases.json, it builds that Rock, writes every dataset's package, verifies them,
-# and runs the publishing gate. It packs the loader NuGet package. Then, behind the
-# "release" environment, it signs the package index with Spark's key in Azure Key Vault, pushes the
-# loader to nuget.org, and uploads the packages, their receipts, and the signed index to Azure Blob
-# Storage, the index last.
+# and runs the publishing gate. It packs the loader and the loader CLI as NuGet packages. Then, behind
+# the "release" environment, it signs the package index with Spark's key in Azure Key Vault, pushes both
+# to nuget.org, and uploads the packages, their receipts, and the signed index to Azure Blob Storage,
+# the index last.
 #
 # A version tag (v1.0.0, or v1.1.0-beta.1 for a prerelease) publishes. A manual run is a dry run
 # unless "publish" is ticked, and a run that publishes must be on main and name its version.
@@ -277,12 +277,13 @@ jobs:
           retention-days: 14
 
   loader:
-    name: Loader NuGet package
+    name: Loader NuGet packages
     needs: plan
     runs-on: windows-2025
     timeout-minutes: 30
     outputs:
       package-id: ${{ steps.id.outputs.package-id }}
+      cli-package-id: ${{ steps.id.outputs.cli-package-id }}
     env:
       VERSION: ${{ needs.plan.outputs.version }}
     steps:
@@ -310,6 +311,10 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           dotnet run --project loader-compat-check -c Release -f net472
 
+      # The CLI downloads packages onto servers, so what it trusts and what it refuses is checked here.
+      - name: Check the loader CLI's downloads
+        run: dotnet run --project loader-cli-check -c Release
+
       # The .NET SDK adds Source Link for GitHub on its own. ContinuousIntegrationBuild makes the
       # build deterministic and maps paths to the repository.
       - name: Pack the loader
@@ -322,11 +327,23 @@ jobs:
           -p:IncludeSymbols=true
           -p:SymbolPackageFormat=snupkg
 
-      # The package ID lives only in the project file, so the files below are named from it.
-      - name: Read the package ID
+      # A .NET tool package holds its own symbols, so it has no snupkg.
+      - name: Pack the loader CLI
+        run: >
+          dotnet pack loader-cli/RockSampleData.LoaderCli.csproj -c Release -o artifacts/nuget
+          -p:Version=$env:VERSION
+          -p:ContinuousIntegrationBuild=true
+          -p:PublishRepositoryUrl=true
+          -p:EmbedUntrackedSources=true
+
+      # The package IDs live only in the project files, so the files below are named from them.
+      - name: Read the package IDs
         id: id
         shell: bash
-        run: echo "package-id=$(dotnet msbuild loader/RockSampleData.Loader.csproj -getProperty:PackageId -nologo | tr -d '\r')" >> "$GITHUB_OUTPUT"
+        run: |
+          set -euo pipefail
+          echo "package-id=$(dotnet msbuild loader/RockSampleData.Loader.csproj -getProperty:PackageId -nologo | tr -d '\r')" >> "$GITHUB_OUTPUT"
+          echo "cli-package-id=$(dotnet msbuild loader-cli/RockSampleData.LoaderCli.csproj -getProperty:PackageId -nologo | tr -d '\r')" >> "$GITHUB_OUTPUT"
 
       - name: Check the package
         shell: bash
@@ -356,6 +373,39 @@ jobs:
               || { echo "::error::The $framework symbols have no Source Link to this commit."; exit 1; }
           done
           echo "$contents"
+
+      - name: Check the loader CLI package
+        shell: bash
+        env:
+          PACKAGE_ID: ${{ steps.id.outputs.cli-package-id }}
+        run: |
+          set -euo pipefail
+          package="artifacts/nuget/$PACKAGE_ID.$VERSION.nupkg"
+          [ -f "$package" ] || { echo "::error::$package was not written."; exit 1; }
+          tar=/c/Windows/System32/tar.exe
+          contents=$("$tar" -tf "$package")
+          for expected in LICENSE.md README.md tools/net10.0/any/DotnetToolSettings.xml tools/net10.0/any/rock-sample-data-load.dll; do
+            grep -qx "$expected" <<< "$contents" || { echo "::error::The package has no $expected."; exit 1; }
+          done
+          nuspec=$("$tar" -xOf "$package" "$PACKAGE_ID.nuspec")
+          grep -Eq "<repository type=\"git\" url=\"https://github.com/$GITHUB_REPOSITORY(\.git)?\" .*commit=\"$GITHUB_SHA\"" <<< "$nuspec" \
+            || { echo "::error::The package does not name this repository and commit."; echo "$nuspec"; exit 1; }
+          echo "$contents"
+
+      # Run the packed tool the way a server does, with this folder in place of nuget.org. Scripts trust its
+      # exit code, so help must exit with 0 and a load that cannot start must not.
+      - name: Run the packed loader CLI
+        shell: bash
+        env:
+          PACKAGE_ID: ${{ steps.id.outputs.cli-package-id }}
+        run: |
+          set -euo pipefail
+          tool=(dotnet dnx "$PACKAGE_ID@$VERSION" --yes --source artifacts/nuget)
+          help=$("${tool[@]}" -- --help | tr -d '\r')
+          grep -qx "Loader $VERSION" <<< "$help" || { echo "::error::The tool is not loader $VERSION."; echo "$help"; exit 1; }
+          code=0
+          "${tool[@]}" --dataset core-1 --site artifacts || code=$?
+          [ "$code" = "1" ] || { echo "::error::A folder with no Rock site exited with $code, not 1."; exit 1; }
 
       - uses: actions/upload-artifact@v4
         with:
@@ -457,6 +507,15 @@ jobs:
         env:
           NUGET_API_KEY: ${{ steps.nuget.outputs.NUGET_API_KEY }}
           PACKAGE_ID: ${{ needs.loader.outputs.package-id }}
+        run: dotnet nuget push "artifacts/nuget/$PACKAGE_ID.$VERSION.nupkg" --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate
+
+      # Before the packages: if the trusted publishing policy does not cover this ID, the run stops here, with
+      # the hosted index unchanged.
+      - name: Push the loader CLI to nuget.org
+        shell: bash
+        env:
+          NUGET_API_KEY: ${{ steps.nuget.outputs.NUGET_API_KEY }}
+          PACKAGE_ID: ${{ needs.loader.outputs.cli-package-id }}
         run: dotnet nuget push "artifacts/nuget/$PACKAGE_ID.$VERSION.nupkg" --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate
 
       # Versioned paths never change. A file already uploaded with the same bytes is skipped, so a

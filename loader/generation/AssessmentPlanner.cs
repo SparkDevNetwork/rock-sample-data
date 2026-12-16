@@ -518,14 +518,19 @@ namespace RockSampleData.Loader.Generation
             return finished.Date >= _facts.Anchor ? null : finished;
         }
 
+        /// <summary>
+        /// Who asks the person: their campus pastor, or the staff member named. No one asks themselves, so when that is the
+        /// person, such as a campus pastor taking a class, their supervisor asks (decision 418).
+        /// </summary>
         private int? Requester( string requestedBy, AssessmentPerson person )
         {
-            if ( requestedBy == "campus-pastor" )
+            var aliases = requestedBy == "campus-pastor" ? _facts.CampusPastorAliases : _facts.StaffAliases;
+            if ( !aliases.TryGetValue( requestedBy == "campus-pastor" ? person.CampusKey : requestedBy, out var requester ) )
             {
-                return _facts.CampusPastorAliases.TryGetValue( person.CampusKey, out var pastor ) && pastor != person.AliasId ? pastor : null;
+                return null;
             }
 
-            return _facts.StaffAliases.TryGetValue( requestedBy, out var alias ) && alias != person.AliasId ? alias : null;
+            return requester != person.AliasId ? requester : _facts.Staff.FirstOrDefault( s => s.PersonId == person.PersonId )?.SupervisorAliasId;
         }
 
         private static TimeSpan OfficeHours( SeededRandom random ) => TimeSpan.FromMinutes( random.Between( 9 * 60, 16 * 60 + 30 ) );

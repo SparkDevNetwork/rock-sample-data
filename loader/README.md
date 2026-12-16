@@ -5,11 +5,19 @@ The loader installs a dataset package (made by the [builder](../builder/README.m
 There are two parts:
 
 - **The loader library** (`loader/`, `RockSampleData.Loader`). `SampleDataPackage.Open` reads a package and checks every file against its checksum. `DatasetLoader.Load` installs it, with a `DatasetLoadOptions` for the anchor, seed, parts, progress, keys, and the rest. It builds for .NET 10 and for .NET Framework 4.7.2, and Rock's block uses it through the `SparkDevNetwork.Rock.SampleData.Loader` NuGet package (see [Using the library](#using-the-library)).
-- **The loader CLI** (`../loader-cli/`, `rock-sample-data-load`), for developers and test harnesses.
+- **The loader CLI** (`../loader-cli/`, `rock-sample-data-load`), for servers, developers, and test harnesses. Each release publishes it to nuget.org as the .NET tool `SparkDevNetwork.Rock.SampleData.Cli` (decision 417).
 
 ## Loading a package
 
-Build a package first (see the [builder](../builder/README.md)), then load it from the `loader-cli` folder:
+On a web server, one command downloads the newest package for the site's Rock and loads it (see [The newest package](#the-newest-package)). It needs only the .NET 10 SDK:
+
+```
+dnx SparkDevNetwork.Rock.SampleData.Cli --yes --prerelease --dataset full-7 --site "C:\inetpub\wwwroot" --login-password "PickOne"
+```
+
+[Keep a demo or test site fresh](../docs/demo-sites.md) has the whole routine, with a sample script.
+
+To load a package you made, build it first (see the [builder](../builder/README.md)), then load it from the `loader-cli` folder:
 
 ```
 dotnet run -- --package ../packages/core-1.zip --connection "Server=localhost;Database=RockSample;Integrated Security=true;TrustServerCertificate=true"
@@ -17,39 +25,59 @@ dotnet run -- --package ../packages/core-1.zip --connection "Server=localhost;Da
 
 | Option | Meaning |
 |---|---|
-| `--package <file>` | The dataset package to load. Required for a load. |
-| `--connection` | Connection string to a fresh Rock database. Required. |
-| `--parts` | The parts to load, by name and comma separated, for example `--parts Giving,Notes,Prayer`. The names are `Photos`, `Attendance`, `SmallGroups`, `Serving`, `Giving`, `CheckImages`, `Prayer`, `Notes`, `Reminders`, `BackgroundChecks`, `Benevolence`, `Steps`, `Assessments`, `Communications`, `Calendar`, `Registrations`, and `Content`. The parts they need load too (see [Parts](#parts)). Without it, every part loads except check images. |
+| `--dataset <name>` | Downloads the newest package of `core-1`, `core-3`, or `full-7` and loads it. Needs the Rock version, from `--site`, `--rock-version`, or `--rock`. |
+| `--site <folder>` | The folder of an installed Rock site, such as `C:\inetpub\wwwroot`. Its `bin\Rock.Version.dll` gives the Rock version, its `web.config` the keys, and its connection strings the database (decision 414). `--rock-version`, `--web-config`, and `--connection` each override what it gives. The connection string and keys are never shown. |
+| `--package <file>` | Loads this package file instead of downloading one. A load needs `--dataset` or `--package`. |
+| `--connection` | Connection string to a fresh Rock database. Required without `--site`. |
+| `--stable-only` | With `--dataset`, leaves out prereleases. |
+| `--parts` | The parts to load, by name and comma separated, for example `--parts Giving,Notes,Prayer`. The names are `Photos`, `Attendance`, `SmallGroups`, `Serving`, `Giving`, `CheckImages`, `Prayer`, `Notes`, `Reminders`, `BackgroundChecks`, `Benevolence`, `Steps`, `Assessments`, `Communications`, `Calendar`, `Registrations`, and `Content`. The parts they need load too (see [Parts](#parts)). Without it, every part loads, except that a `--package` load leaves out check images. |
 | `--any-rock` | Loads even when the database is on another Rock major release than the package, or its Rock version is unknown, with a warning. For development databases (see [Which Rock a package is for](#which-rock-a-package-is-for)). |
-| `--rock-version` | The database's Rock version, for example `21.0.2`. Without it, the loader reads `RockWeb/bin/Rock.Version.dll` in the `--rock` checkout. |
+| `--rock-version` | The database's Rock version, for example `21.0.2`. Without it, the loader reads `Rock.Version.dll` in the `--site` folder, or in the `--rock` checkout's `RockWeb/bin`. |
 | `--anchor` | The date every relative date counts back from (`yyyy-MM-dd`). Defaults to today on the database server (SQL Server's `GETDATE`), the date Rock Cleanup uses for ages (decision 152). Pin it in tests for identical data. |
 | `--years` | Years of attendance and giving history. Defaults to 3. |
 | `--seed` | The text every random choice is seeded from. The same seed and anchor give the same data. |
 | `--crowd` | Adds this many spike crowd households across the dataset's campuses, in place of the dataset manifest's generated households. Used for speed tests. Full 7's manifest already lists its Crowd. |
 | `--calibrate <file>` | Loads nothing and needs no package. Runs calibration parts 1 to 3, part 5 for prayer, part 6 for notes, and part 7 for communications against the database and writes their raw output to the file. The scripts are built into the CLI from `../calibration/sql`. |
-| `--check-images` | Draws scanned check images for check gifts (the `CheckImages` part). Off by default, because it adds work. The drawing runs in the background while Communications loads, so in Full 7 the step itself takes about 2 seconds. Release builds turn it on. |
+| `--check-images` | Draws scanned check images for check gifts (the `CheckImages` part). Off by default with `--package`, because it adds work. A `--dataset` download always draws them. The drawing runs in the background while Communications loads, so in Full 7 the step itself takes about 2 seconds. Release builds turn it on. |
 | `--check-image-months` | Months of check gifts that get scanned check images, overriding the dataset manifest (`../datasets/{dataset}.json`). 0 means every check. Without either, 12. Implies `--check-images`. |
 | `--rock <folder>` | A built Rock checkout (for example `C:\Development\Rock`). Its `RockWeb/web.config` PasswordKey and DataEncryptionKey key the check scanner fields, and its `RockWeb/bin/Rock.Version.dll` gives the Rock version. The `ROCK_PATH` environment variable does the same. Without either, those fields stay empty and everything else loads, but the Rock version is unknown, so a load needs `--rock-version` or `--any-rock`. |
-| `--web-config <file>` | A specific Rock web.config to read the keys from, instead of `--rock`. |
+| `--web-config <file>` | A specific Rock web.config to read the keys from, instead of the one in `--site` or `--rock`. |
 | `--check-image-copies <folder>` | Also saves each check image to this folder, for looking at them. Implies `--check-images`. |
 | `--check-cast` | Loads nothing. Checks the package's Cast expectations (giving, campaign, achievements, businesses, prayer, reminders, steps, step workflows, assessments, and calendar) against an already loaded database (see [validation/](../validation/README.md#cast-expectations)) and exits with 1 if any fail. Every load also checks them. With `--parts`, it checks only those parts. |
 | `--giving-parity` | Loads nothing. The release-time parity test: after Rock's own Giving Automation job has run on a loaded database, compares what Rock wrote with the loader's port (see [validation/](../validation/README.md#rock-version-guard)). Use with `--dataset` or `--package`. |
 | `--login-password <password>` | Loads logins, every one with this password, hashed the way Rock's Database login does (see [How logins load](#how-logins-load)). Without it, no logins load. |
 | `--dry-run` | Do everything, then roll it all back. |
-| `--no-checks` | Loads the way Rock's installer block does: no Cast expectations, and none of the checks that run Rock's procedures inside the load (the refund, eRA, and peer network checks). Use it to measure install time and disk space. Without it, the CLI runs them all, as verify does. |
+| `--no-checks` | Loads the way Rock's installer block does: no Cast expectations, and none of the checks that run Rock's procedures inside the load (the refund, eRA, and peer network checks). Use it to measure install time and disk space. Without it, a `--package` load runs them all, as verify does. A `--dataset` download never does. |
+| `--help` | Shows the loader's version and the options. `dnx` has its own `--help`, so put `--` before this one: `dnx SparkDevNetwork.Rock.SampleData.Cli --yes --prerelease -- --help`. |
+
+The CLI exits with 0 only when it did what you asked, so a script can trust it (decision 416). Otherwise it exits with 1 and says why, and the database is as it was. It refuses an option it does not know, and a word that belongs to no option.
 
 The whole load runs in one transaction, so a failure leaves nothing behind. Every inserted row carries `ForeignKey = SampleData:<dataset>`, except `Metaphone`, `PersonAliasPersonalization`, and `PeerNetwork` rows, which have no such column (see [How people load](#how-people-load), [Adaptive messages](#adaptive-messages), and [Peer network](#peer-network)). Rock's own procedures write some rows during a load, such as Family Analytics' counts, and the load gives this dataset's people's rows its ForeignKey after. Rock's duplicate finder procedure writes the `PersonDuplicate` rows, and the loader then gives them the ForeignKey too (see [Duplicates](#duplicates)).
 
 After a load, Rock's own jobs take over. [After you install](../docs/after-install.md) says which jobs the load already covers, such as Family Analytics for eRA, which to run, and which can send or reach an outside service.
 
+### The newest package
+
+`--dataset` without `--package` downloads from `https://storage.rockrms.com/sampledata/packages/` and nowhere else (decision 413):
+
+1. It checks that the database can take sample data, so a database with people stops it before any download.
+2. It reads the stable index and the prerelease index, and checks Spark's signature on each (see [The signature](#the-signature)).
+3. It takes the dataset's highest version for the database's Rock major release, and shows the version and its address. With `--stable-only`, it reads only the stable index.
+4. If that version needs a newer loader, it says so and stops. It never loads an older package in its place.
+5. It checks the download's size and SHA-256 against the index, and keeps no copy.
+6. It loads the way Rock's installer block does: every part with check images, and none of the release-time checks.
+7. After the load is saved, it sets Rock's sample data date, as Rock's block does, so the impact statistics Rock's update page sends to Spark leave the site out (decision 415). If only this step fails, the CLI shows a warning and still exits with 0.
+
+`dotnet run --project ../loader-cli-check` checks these rules with no network and no database (see [Verification](../docs/verification.md#loader-cli-check)).
+
 ## Which Rock a package is for
 
-Each package is for one Rock major release, such as Rock 21, and serves every dot release of it (decision 52). Spark's rule is no model changes in a dot release. Its `package.json` records the major (`rock.major`, for example `21`), plus the exact Rock it was built and verified on (`rock.version`, for example `21.0.2`) and that Rock's newest Entity Framework migration (`rock.migration`). Loaders before 0.1.0-alpha.13 matched the migration, so it stays for them.
+Each package is for one Rock major release, such as Rock 21, and serves every dot release of it (decision 52). Spark's rule is no model changes in a dot release. Its `package.json` records the major (`rock.major`, for example `21`), plus the exact Rock it was built and verified on (`rock.version`, for example `21.0.2`) and that Rock checkout's commit (`rock.commit`). The loader reads neither. The verify tool checks both against its checkout. Packages built before decision 412 record that Rock's newest migration (`rock.migration`) in place of the commit.
 
 A Rock database stores no version number. So the loader reads Rock's version the way Rock's own `VersionInfo` does, from the file version of `Rock.Version.dll`, with `RockVersionInfo`:
 
 1. **Inside Rock,** Rock's installer block passes `VersionInfo.GetRockSemanticVersionNumber()` as `RockVersion`. Without it, the loader finds the `Rock.Version` assembly in its own process.
-2. **Outside Rock,** the CLI reads `RockWeb/bin/Rock.Version.dll` from `--rock`, or takes `--rock-version`. The verify tool reads the built checkout's.
+2. **Outside Rock,** the CLI reads `bin/Rock.Version.dll` from `--site` or `RockWeb/bin/Rock.Version.dll` from `--rock`, or takes `--rock-version`. The verify tool reads the built checkout's.
 
 Before loading anything, the loader refuses a database whose Rock is another major release, or whose version it cannot read. It checks nothing else about the schema at install: the [verify tool](../verify/README.md) checks the whole contract on each Rock release before a package is published. `--any-rock` turns the refusal into a warning, for development databases. Rock's own installer never uses it.
 
@@ -57,7 +85,7 @@ Before loading anything, the loader refuses a database whose Rock is another maj
 
 Each package also records the oldest loader that can load it, `minimumLoaderVersion` (decision 158). A Rock keeps the loader version it shipped with, but the index can serve it packages from newer releases, and most of the data is made by loader code at install. So `SampleDataPackage.Open` refuses a package that needs a newer loader than itself, and Rock's installer block offers only index entries it can install (see [The package index](#the-package-index)).
 
-The builder writes `SampleDataPackage.MinimumLoaderVersion` into every package. Raise it to the release that ships a change whenever packages start to need loader code that older loaders lack, such as a new part, a new configuration file, or a new field a part reads. Raise the loader project's `Version` with it, so a development build still loads its own packages.
+The builder writes `SampleDataPackage.MinimumLoaderVersion` into every package. Raise it to the release that ships a change whenever packages start to need loader code that older loaders lack, such as a new part, a new configuration file, or a new field a part reads. Raise `LoaderVersion` in `Directory.Build.props` with it, so a development build still loads its own packages.
 
 ## What the loader checks before loading
 
@@ -204,7 +232,7 @@ This is the index that is signed. The file itself wraps it, as the next section 
       "rockMajor": 21,
       "minimumLoaderVersion": "0.1.0-alpha.14",
       "rockVersion": "21.0.2",
-      "rockMigration": "202610141827486_CodeGenerated_20261014"
+      "rockMigration": "21.0.2"
     }
   ]
 }
@@ -227,7 +255,7 @@ This is the index that is signed. The file itself wraps it, as the next section 
 | `rockMajor` | The Rock major release the package is for (decision 52), the same as its `package.json`. Optional: an entry written before it counts as the major of its `rockVersion`. |
 | `minimumLoaderVersion` | The oldest loader that can load the package (decision 158), the same as its `package.json`. Optional: an entry written before it has no minimum. |
 | `rockVersion` | The exact Rock the package was built and verified on, the same value as its `package.json`. Required. |
-| `rockMigration` | That Rock's newest migration, from its `package.json`. This loader ignores it, and an entry may leave it out (decision 411). The release workflow still writes it, because loaders through 0.1.0-alpha.19 refuse an entry without it, and loaders before 0.1.0-alpha.13 match packages by it. |
+| `rockMigration` | A stand-in that holds `rockVersion` (decision 412). This loader ignores it, and an entry may leave it out (decision 411). The release workflow still writes it, because loaders through 0.1.0-alpha.19 refuse an entry without it. Since 0.1.0-alpha.13, no loader compares it with anything. Entries written before the stand-in hold that Rock's newest migration. The release stops writing it once Rock's develop branch ships loader 0.1.0-alpha.21 or later. |
 
 `SampleDataPackageIndexEntry.IsInstallableOn( rockVersion )` says whether this loader can install an entry on a Rock: the Rock is the entry's major release, and this loader is at least its minimum loader version. Rock's installer block shows, for each dataset, the newest entry that is installable, and the newest entry of all when none is.
 

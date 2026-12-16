@@ -27,7 +27,7 @@ Every date in a load counts back from install day, the anchor (see [Dates and re
 10. **Families leave eRA.** With no new Sundays or gifts, Family Analytics moves families out of eRA on its Tuesday runs, each with an eRA End Date and a completed eRA step.
 11. **Peer scores keep moving.** On the 1st of each month, Calculate Peer Network grows the score of everyone still in a group together and lowers the score of everyone who left.
 
-For a church that looks freshly active again, install into a new database. Sample data installs only into a fresh database (decision 1).
+For a church that looks freshly active again, install into a new database. Sample data installs only into a fresh database (decision 1). [Keep a demo or test site fresh](demo-sites.md) shows how a script does it.
 
 ## Already done by the load
 

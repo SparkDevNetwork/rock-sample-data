@@ -125,7 +125,7 @@ The loader runs the steps below in one database transaction. A failure rolls eve
 | `node calibration/normalize.js` | Turns calibration output into a source file, or into a scratch file with `--out`. |
 | `node calibration/resolve-profile.js` | Resolves a profile into final target numbers. |
 | `dotnet run -- --rock <Rock checkout>` (in `builder/`) | Writes one package per dataset to `packages/`. See [Builder](../builder/README.md). |
-| `dotnet run -- --package <file.zip> --connection "..."` (in `loader-cli/`) | Loads a package. It also runs calibration (`--calibrate`), the Cast expectations check (`--check-cast`), and the giving parity test (`--giving-parity`). See [Loader](../loader/README.md). |
+| `dotnet run -- --package <file.zip> --connection "..."` (in `loader-cli/`) | Loads a package. With `--dataset <name> --site <Rock site folder>` instead, it downloads the newest package for that site's Rock and loads it. It also runs calibration (`--calibrate`), the Cast expectations check (`--check-cast`), and the giving parity test (`--giving-parity`). See [Loader](../loader/README.md). |
 | `dotnet run -- --plan-cast-groups` (in `builder/`) | Plans the Cast's small groups into `cast/groups`. Rerun it after a Cast or small group rule change, then rerun `build-pages.js`. |
 | `dotnet run -- --deliver-photos <batch.json>` (in `builder/`) | Keeps new generated photos' originals, saves their 400-pixel copies, and adds them to the photo manifest. See the [photo brief](../photos/brief.md). |
 | `node validation/validate.js` | Grades generated data against the profile. |
@@ -136,4 +136,4 @@ The loader runs the steps below in one database transaction. A failure rolls eve
 
 ## Where the loader goes
 
-The loader CLI installs packages for developers and test harnesses. A block inside Rock calls the same loader library through the `SparkDevNetwork.Rock.SampleData.Loader` NuGet package, which builds for the .NET Framework Rock runs on. A person picks the parts to load, and the loader refuses a database that already has people (decisions 120 to 122). Later, configuration will save through Rock's own services. Rock will never depend on this repository; everything it needs arrives in the package.
+The loader CLI installs packages for developers, test harnesses, and servers. On a server, it runs as a .NET tool from nuget.org and downloads the newest package itself (decisions 413 and 417; see [Keep a demo or test site fresh](demo-sites.md)). A block inside Rock calls the same loader library through the `SparkDevNetwork.Rock.SampleData.Loader` NuGet package, which builds for the .NET Framework Rock runs on. A person picks the parts to load, and the loader refuses a database that already has people (decisions 120 to 122). Later, configuration will save through Rock's own services. Rock will never depend on this repository; everything it needs arrives in the package.

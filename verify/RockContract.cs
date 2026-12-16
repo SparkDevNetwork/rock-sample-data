@@ -110,7 +110,7 @@ namespace RockSampleData.Verify
             var contract = new RockContract
             {
                 Comment = "Recorded by the verify tool (verify/README.md) from real loads of every dataset. Do not edit by hand: change the loader, then run the verify tool with --record-contract and review the diff.",
-                RecordedWith = $"Rock {rock.Version} ({rock.NewestMigration})",
+                RecordedWith = $"Rock {rock.Version}",
                 Deletes = recording.Deletes.ToList(),
                 Procedures = recording.Procedures.ToList(),
                 Guids = RockGuids( sql, baseDatabase, recording.Guids )
