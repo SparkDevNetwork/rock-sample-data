@@ -135,7 +135,7 @@ rock-sample-data/
   docs/                 Strategy, decisions, roadmap, contributing, the Crowd and personas, and this spec
   builder/              The builder: writes one dataset package per dataset
   loader/               The loader library: installs a package into Rock
-  loader-cli/           The loader's command line, for developers and test harnesses
+  loader-cli/           The loader's command line, for servers, developers, and test harnesses
   validation/           Tolerances and the validation runner
 ```
 
@@ -213,7 +213,7 @@ Personas are behavior templates. Their numbers come from the calibration profile
 
 The package stores **who people are**: households, people, relationships, journeys, personas, and photo assignments. The loader generates **what people did** (gifts, attendance, check-ins, group attendance, communications, prayer, connections) at install time, using a seeded, calendar-aware timeline engine.
 
-The loader is one library, published to NuGet and called by Rock's installer and by a command line for test harnesses (decision 41). It contains only a generic, data-driven engine. All church-specific knowledge arrives in the package. Each package is for one Rock major release, read from Rock's `Rock.Version.dll` (decision 52).
+The loader is one library, published to NuGet and called by Rock's installer and by a command line for servers and test harnesses (decision 41). It contains only a generic, data-driven engine. All church-specific knowledge arrives in the package. Each package is for one Rock major release, read from Rock's `Rock.Version.dll` (decision 52).
 
 Load steps:
 

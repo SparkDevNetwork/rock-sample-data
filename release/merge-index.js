@@ -139,7 +139,7 @@ function toEntry( folder, rockFolder, receiptFile, version, commit ) {
         rockMajor: majorOf( receipt.rock.major, receipt.rock.version ),
         minimumLoaderVersion: receipt.package.minimumLoaderVersion,
         rockVersion: receipt.rock.version,
-        // REMOVE once Rock's develop branch ships loader 0.1.0-alpha.20 or later. A stand-in holding the Rock
+        // REMOVE once Rock's develop branch ships loader 0.1.0-alpha.21 or later. A stand-in holding the Rock
         // version: loaders through 0.1.0-alpha.19 refuse an entry without rockMigration, and since 0.1.0-alpha.13
         // none compares it with anything. The builder and verify read no Rock migrations (decision D-nomigration-1).
         rockMigration: receipt.rock.version

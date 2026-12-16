@@ -189,7 +189,7 @@ Load times and database space are each dataset's `typicalInstallSeconds` and `da
 | Folder | What it holds |
 |---|---|
 | [site/](site/README.md) | The public site: why the sample data matters, the church, the Cast, the features, the datasets, and the brand kit and photo downloads. GitHub Pages publishes it from `main` at [sampledata.rockrms.com](https://sampledata.rockrms.com/). |
-| [docs/](docs/) | Strategy, how it works, what to do after you install, decisions, planned work, roadmap, standards, contributing, maintaining, glossary, small groups, serving, steps, communications, the calendar, event registrations, pledges, refunds, uncommon gifts, performance, the Crowd and personas, and the design spec. |
+| [docs/](docs/) | Strategy, how it works, what to do after you install, keeping a demo site fresh, decisions, planned work, roadmap, standards, contributing, maintaining, glossary, small groups, serving, steps, communications, the calendar, event registrations, pledges, refunds, uncommon gifts, performance, the Crowd and personas, and the design spec. |
 | [cast/](cast/README.md) | The hand-designed households and groups, their schemas, the validator, and the [family pages](cast/families/README.md). |
 | [configuration/](configuration/README.md) | The church setup: campuses, service times, funds, check-in, and connection statuses. |
 | [calibration/](calibration/README.md) | Scripts that measure Rock databases, the normalizer, and the profile of target numbers. |
@@ -198,7 +198,7 @@ Load times and database space are each dataset's `typicalInstallSeconds` and `da
 | [photos/](photos/README.md) | The photo rules, the manifest, and the delivered Cast and pool photos. |
 | [graphics/](graphics/README.md) | Reusable church initiative and campaign artwork, beginning with Starting Point. |
 | [builder/](builder/README.md) | The .NET tool that turns this repository into one dataset package per dataset. |
-| [loader/](loader/README.md), `loader-cli/`, `loader-compat-check/` | The loader library that installs a package into a Rock database (for .NET 10 and for Rock's .NET Framework, as the `SparkDevNetwork.Rock.SampleData.Loader` NuGet package), its command line for developers and test harnesses, and the check that both builds compute the same keys. |
+| [loader/](loader/README.md), [loader-cli/](loader-cli/README.md), `loader-compat-check/`, `loader-cli-check/` | The loader library that installs a package into a Rock database (for .NET 10 and for Rock's .NET Framework, as the `SparkDevNetwork.Rock.SampleData.Loader` NuGet package), its command line for servers, developers, and test harnesses (the `SparkDevNetwork.Rock.SampleData.Cli` .NET tool), the check that both builds compute the same keys, and the check that the command line downloads only what Spark signed. |
 | [validation/](validation/README.md) | Tolerances and the script that grades generated data, plus the invariants, contract, and standards check the verify tool uses. |
 | [verify/](verify/README.md) | The tool that proves each package works on the Rock it is built on and writes its receipt. Publishing needs a passing receipt. |
 | [release/](release/README.md) | The Rock releases each release builds for, and the script that merges a release into the hosted package index. `.github/workflows/release.yml` publishes the packages and the loader on a version tag. How to release, what has shipped, and how to fix a failed run: [Publishing a release](docs/maintaining.md#publishing-a-release). |
@@ -206,6 +206,8 @@ Load times and database space are each dataset's `typicalInstallSeconds` and `da
 | [content/](content/README.md) | Fonts for check images, and later the text pools. |
 
 ## Quick start
+
+Only want the data on a Rock site? You don't need this repository. One command on the web server downloads and loads it: see [Keep a demo or test site fresh](docs/demo-sites.md). The steps below build the data from source.
 
 You need the .NET 10 SDK, Node.js 20 or later, and SQL Server with a freshly installed Rock database.
 

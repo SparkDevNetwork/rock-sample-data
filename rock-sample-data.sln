@@ -27,6 +27,10 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "loader-compat-check", "load
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RockSampleData.LoaderCompatCheck", "loader-compat-check\RockSampleData.LoaderCompatCheck.csproj", "{DC0621FD-3CC5-469D-A7E4-E7B0A9CFEF52}"
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "loader-cli-check", "loader-cli-check", "{DA215078-34CE-3E66-B73D-13509A3629CD}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RockSampleData.LoaderCliCheck", "loader-cli-check\RockSampleData.LoaderCliCheck.csproj", "{936DD6CD-009E-48E9-9D4D-601BE82178F2}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -109,6 +113,18 @@ Global
 		{DC0621FD-3CC5-469D-A7E4-E7B0A9CFEF52}.Release|x64.Build.0 = Release|Any CPU
 		{DC0621FD-3CC5-469D-A7E4-E7B0A9CFEF52}.Release|x86.ActiveCfg = Release|Any CPU
 		{DC0621FD-3CC5-469D-A7E4-E7B0A9CFEF52}.Release|x86.Build.0 = Release|Any CPU
+		{936DD6CD-009E-48E9-9D4D-601BE82178F2}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{936DD6CD-009E-48E9-9D4D-601BE82178F2}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{936DD6CD-009E-48E9-9D4D-601BE82178F2}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{936DD6CD-009E-48E9-9D4D-601BE82178F2}.Debug|x64.Build.0 = Debug|Any CPU
+		{936DD6CD-009E-48E9-9D4D-601BE82178F2}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{936DD6CD-009E-48E9-9D4D-601BE82178F2}.Debug|x86.Build.0 = Debug|Any CPU
+		{936DD6CD-009E-48E9-9D4D-601BE82178F2}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{936DD6CD-009E-48E9-9D4D-601BE82178F2}.Release|Any CPU.Build.0 = Release|Any CPU
+		{936DD6CD-009E-48E9-9D4D-601BE82178F2}.Release|x64.ActiveCfg = Release|Any CPU
+		{936DD6CD-009E-48E9-9D4D-601BE82178F2}.Release|x64.Build.0 = Release|Any CPU
+		{936DD6CD-009E-48E9-9D4D-601BE82178F2}.Release|x86.ActiveCfg = Release|Any CPU
+		{936DD6CD-009E-48E9-9D4D-601BE82178F2}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -121,5 +137,6 @@ Global
 		{41022B06-0CF3-83A6-51FB-7976DB098FAD} = {53938332-B3AF-2919-C868-EF4B5AA5C790}
 		{360A4412-45F1-474C-B525-39D86B66518B} = {41022B06-0CF3-83A6-51FB-7976DB098FAD}
 		{DC0621FD-3CC5-469D-A7E4-E7B0A9CFEF52} = {2F7597E5-70D3-ABA6-F7AB-63CB620451B6}
+		{936DD6CD-009E-48E9-9D4D-601BE82178F2} = {DA215078-34CE-3E66-B73D-13509A3629CD}
 	EndGlobalSection
 EndGlobal

@@ -581,6 +581,12 @@ Checks 3 to 5 run inside the load's transaction, so two loads started at once ca
 
 **Why it's there.** Rock runs the loader's .NET Framework build, which fills .NET 10's missing key derivation with its own code (decision 120). Check scanning and note mentions in Rock work only if those bytes are exactly right, and nothing else would notice if they were not.
 
+### Loader CLI check
+
+**What it does.** `dotnet run --project loader-cli-check` runs the loader CLI's download code against answers it makes up, plus one real signed index saved from a release. It checks that the CLI picks the highest version for the database's Rock, reads only indexes Spark signed, and refuses a redirect, a wrong size or checksum, and an address outside Spark's folder. It checks that a missing dataset, a version that needs a newer loader, and an unreachable server each give a plain message. It also reads the version, keys, and connection string of a small site it writes. It needs no network and no database, and the release workflow runs it before it packs the CLI.
+
+**Why it's there.** The CLI downloads data onto servers and writes it to their databases, often from a script nobody watches (decision D-clilatest-1). A package Spark did not sign must never load.
+
 ## Realism and Rock's math
 
 ### Realism grading
