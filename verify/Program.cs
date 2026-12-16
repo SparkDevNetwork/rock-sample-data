@@ -106,7 +106,7 @@ try
         (baseCheck, certificate) = TrustedBase.Certify( sql, baseDatabase, rock );
         if ( !baseCheck.Passed )
         {
-            Console.WriteLine( $"  Verify is building the trusted base {baseDatabase} from scratch, once. {string.Join( " ", baseCheck.Details.Take( 2 ) )}" );
+            Console.WriteLine( $"  Verify is building the trusted base {baseDatabase} from scratch, once. {baseCheck.Details.First()}" );
             TrustedBase.Create( sql, baseDatabase, rock );
             (baseCheck, certificate) = TrustedBase.Certify( sql, baseDatabase, rock );
         }
