@@ -14,7 +14,7 @@ Build the packages first (see the [builder](../builder/README.md)), from the sam
 dotnet run -- --rock C:\Development\Rock-21
 ```
 
-Use a Rock checkout kept only for this, at the `ref` in [`release/rock-releases.json`](../release/rock-releases.json) for its major release, such as `C:\Development\Rock-21` and `C:\Development\Rock-20`, built with Visual Studio's MSBuild. Do not use the checkout you develop Rock in. Pulling develop there changes its migrations while `RockWeb\bin` still holds the old build, so the trusted base fails until you rebuild, and a run already going reads a mix of both.
+Use a Rock checkout kept only for this, at the `ref` in [`release/rock-releases.json`](../release/rock-releases.json) for its major release, such as `C:\Development\Rock-21` and `C:\Development\Rock-20`, built with Visual Studio's MSBuild. Do not use the checkout you develop Rock in. Pulling develop there changes its commit and code while `RockWeb\bin` still holds the old build, so the trusted base is rebuilt from a mix of both, and a run already going reads a mix of both.
 
 It needs SQL Server on `localhost` with Windows sign-in, Node.js, and a built Rock checkout (`RockWeb\bin` must hold `Rock.dll`). It makes and drops its own databases, all named `RockSampleVerify-<run tag>-...`, and never touches any other database. The run tag is the worktree's folder name without "rock-sample-data-" (the main checkout is `main`), so runs from different worktrees can share a server. They share the trusted base, which a run locks while it uses it (see [Working in parallel](../docs/maintaining.md#shared-machine-resources)).
 
@@ -38,7 +38,7 @@ A full run takes about 8 minutes, about 3 of them for Full 7. Making a new trust
 
 | Check | What it proves |
 |---|---|
-| `trusted-base` | The database every load starts from was made only by this Rock's migrations. |
+| `trusted-base` | The database every load starts from was made only by this Rock's installer and start-up, from this Rock checkout's commit. |
 | `content-standards` | The [content standards](../docs/content-standards.md) a script can check all hold. |
 | `contract-schema` | Every column, Guid, and procedure the loader depends on exists in this Rock, and Rock added no column the loader has not reviewed. |
 | `contract-current` | `validation/rock-contract.json` still describes what the loader writes. |
@@ -77,16 +77,17 @@ A full run takes about 8 minutes, about 3 of them for Full 7. Making a new trust
 
 ### The trusted base
 
-The base is an empty database made from nothing in four steps:
+The base is an empty database made from nothing in five steps:
 
-1. EF's own migration tool (`ef6.exe`, from the Rock checkout's packages) applies every Rock migration, the same way a Rock developer runs Update-Database.
+1. EF's own migration tool (`ef6.exe`, from the Rock checkout's packages) runs Rock's installer, the same way a Rock developer runs Update-Database.
 2. `rock-runner` runs Rock's own start-up steps that write to the database: the `RockGetDate` function, the plugin and hotfix migrations, and the attribute value views. Then it starts Rock's message bus, as Rock's startup does next. EF alone skips these. On Rock 21.0.1 that is 189 hotfix migrations, so a base made only by EF is not what a church has after Rock starts.
 3. `rock-runner` starts Rock's Lava engine, then runs Rock's one-time update jobs (the "Rock Update Helper" jobs, `Rock.Jobs.Post...`), which a new install runs at 9pm on its first evening (decision 170). Each runs as its own stored job, so it reads its settings and deletes itself, oldest first. Among them are the jobs that swap WebForms blocks for Obsidian ones, such as Pledge Entry, so the base has the blocks a Rock that has run a night has. The swap jobs first register their new block types' settings; Rock's web start-up has already done that for WebForms (`.ascx`) block types, which only compile inside IIS, so the runner marks those verified first. On Rock 21.0.2 that is 87 jobs.
 4. `rock-runner` runs Rock's one-time post-install job (`PostInstallDataMigrations`), which a new install runs at 2am on its first night. It fills `AnalyticsSourceDate`, the identity verification codes, and `AnalyticsSourcePostalCode` (from `RockWebApp_DataFormatted_Census_Data.xlsx`, so Rock's AppDomain uses the RockWeb folder as its base, as under IIS). Rock Cleanup reads every person's age from `AnalyticsSourceDate`, so without this step Rock Cleanup sets every age to null, which no church that has run one night sees.
+5. The tool stamps the base, as SQL Server extended properties: `RockSampleVerify.RockVersion`, `RockSampleVerify.RockCommit` (the checkout's commit), and `RockSampleVerify.SchemaHash`. The stamp goes on last, in one batch, so only a base whose every step finished has one.
 
 Nothing else ever touches the base; every load runs on a copy.
 
-Before each run, the tool checks the base: its `__MigrationHistory` must hold exactly the Rock checkout's migrations (read from each migration's designer file, since a file name is not always its Id), Rock's start-up steps, every one-time update job, and the post-install job must have run (with the postal codes filled), and it must have no sample data and an empty Exception Log. A plugin migration that fails logs an exception, so the empty log also proves every hotfix applied. If the base is missing or does not match the checkout, the tool makes a new one. The receipt records the base's schema hash, so two receipts with the same hash were checked against the same schema.
+Before each run, the tool checks the base: its version and commit stamps must match the checkout, its schema hash must equal the stamped one, Rock's start-up steps, every one-time update job, and the post-install job must have run (with the postal codes filled), and it must have no sample data and an empty Exception Log. A plugin migration that fails logs an exception, so the empty log also proves every hotfix applied. The tool reads none of Rock's migration tables or migration files (decision D-nomigration-1). If the base is missing or does not match the checkout, the tool makes a new one, and says why. A base made before the commit stamp is rebuilt once. The receipt records the base's schema hash, so two receipts with the same hash were checked against the same schema.
 
 The tool writes its own config file for EF and for Rock, pointed at its own database. The checkout's `web.ConnectionStrings.config` is never read.
 
@@ -131,7 +132,7 @@ The verify tool runs `cast/validate-cast.js` and `validation/check-standards.js`
 
 ## Receipts and the publishing gate
 
-Each run writes `{dataset}.verify.json` next to each package. A receipt records the package's SHA-256, its source commit, its minimum loader version (decision 158), the Rock major release and the exact Rock version and migration, the trusted base's certificate (including its schema hash), the anchor and seed, this repository's commit, and every check with its details. A package passes only when every check passes. Its `load` section records how long the load took, step by step (every timing the loader reports), and the space it used: the peak used data and log space, sampled once a second, the file sizes, the file growths the default trace saw, the recovery model, and whether instant file initialization is on. No check reads it; it is there so every run leaves a timing record (see [Performance](../docs/performance.md)).
+Each run writes `{dataset}.verify.json` next to each package. A receipt records the package's SHA-256, its source commit, its minimum loader version (decision 158), the Rock major release and the exact Rock version and commit, the trusted base's certificate (including its schema hash), the anchor and seed, this repository's commit, and every check with its details. A package passes only when every check passes. Its `load` section records how long the load took, step by step (every timing the loader reports), and the space it used: the peak used data and log space, sampled once a second, the file sizes, the file growths the default trace saw, the recovery model, and whether instant file initialization is on. No check reads it; it is there so every run leaves a timing record (see [Performance](../docs/performance.md)).
 
 Publishing runs the gate first:
 
@@ -145,7 +146,7 @@ It refuses to publish when a package has no receipt, its receipt is for differen
 
 | Check | What to do |
 |---|---|
-| `trusted-base` | The tool rebuilds the base on its own. If it still fails, the checkout's `RockWeb\bin` was built from different code than its migrations folder. Rebuild Rock. |
+| `trusted-base` | The tool rebuilds the base on its own. If it still fails, read the problem it names: a waiting update job or a non-empty Exception Log means a step of Rock's start-up failed. Rebuild Rock and run again. |
 | `contract-schema` | Rock changed under the loader. Read each line, update the loader if needed, then re-record. |
 | `contract-current` | The loader changed. Review the change, then re-record. |
 | `invariants` | The loader wrote data that breaks a rule. Fix the loader, or fix the rule if the rule is wrong. |

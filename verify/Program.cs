@@ -87,7 +87,7 @@ try
         throw new InvalidOperationException( $"RockWeb\\bin\\{RockVersionInfo.AssemblyName}.dll is Rock {builtRockVersion}, but the checkout is Rock {rock.Version}. Rebuild Rock." );
     }
 
-    Console.WriteLine( $"Verifying {string.Join( ", ", datasets )} on Rock {rock.Version} (newest migration {rock.NewestMigration}) in {runPrefix}-* databases" );
+    Console.WriteLine( $"Verifying {string.Join( ", ", datasets )} on Rock {rock.Version} (commit {rock.Commit}) in {runPrefix}-* databases" );
 
     // 1. The content standards, which need no database.
     var standards = ContentStandards.Run( root );
@@ -106,7 +106,7 @@ try
         (baseCheck, certificate) = TrustedBase.Certify( sql, baseDatabase, rock );
         if ( !baseCheck.Passed )
         {
-            Console.WriteLine( $"  {baseDatabase} is missing or stale: {string.Join( " ", baseCheck.Details.Take( 2 ) )}" );
+            Console.WriteLine( $"  Verify is building the trusted base {baseDatabase} from scratch, once. {baseCheck.Details.First()}" );
             TrustedBase.Create( sql, baseDatabase, rock );
             (baseCheck, certificate) = TrustedBase.Certify( sql, baseDatabase, rock );
         }
@@ -155,9 +155,9 @@ try
             throw new InvalidOperationException( $"{packagePath} holds dataset {package.Manifest.Dataset}, not {dataset}." );
         }
 
-        if ( package.Manifest.Rock?.Major != rockMajor || package.Manifest.Rock?.Version != rock.Version || package.Manifest.Rock?.Migration != rock.NewestMigration )
+        if ( package.Manifest.Rock?.Major != rockMajor || package.Manifest.Rock?.Version != rock.Version || package.Manifest.Rock?.Commit != rock.Commit )
         {
-            throw new InvalidOperationException( $"{packagePath} is for Rock {package.Manifest.Rock?.Major}, built on {package.Manifest.Rock?.Version} ({package.Manifest.Rock?.Migration}), not this checkout's {rock.Version} ({rock.NewestMigration}). Build packages from the same checkout." );
+            throw new InvalidOperationException( $"{packagePath} is for Rock {package.Manifest.Rock?.Major}, built on {package.Manifest.Rock?.Version} at commit {package.Manifest.Rock?.Commit ?? "(none)"}, not this checkout's {rock.Version} at {rock.Commit}. Build packages from the same checkout." );
         }
 
         Console.WriteLine( $"\n{dataset}" );
@@ -368,7 +368,7 @@ try
         {
             Passed = all.All( c => c.Passed ),
             Package = new Receipt.ReceiptPackage { File = Path.GetFileName( packagePath ), Sha256 = sha256, Dataset = dataset, Source = manifest.Source, MinimumLoaderVersion = manifest.MinimumLoaderVersion },
-            Rock = new PackageRock { Major = rockMajor, Version = rock.Version, Migration = rock.NewestMigration },
+            Rock = new PackageRock { Major = rockMajor, Version = rock.Version, Commit = rock.Commit },
             VerifiedAt = DateTime.UtcNow,
             Anchor = anchor.ToString( "yyyy-MM-dd" ),
             Seed = seed,

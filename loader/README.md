@@ -44,7 +44,7 @@ After a load, Rock's own jobs take over. [After you install](../docs/after-insta
 
 ## Which Rock a package is for
 
-Each package is for one Rock major release, such as Rock 21, and serves every dot release of it (decision 52). Spark's rule is no model changes in a dot release. Its `package.json` records the major (`rock.major`, for example `21`), plus the exact Rock it was built and verified on (`rock.version`, for example `21.0.2`) and that Rock's newest Entity Framework migration (`rock.migration`). Loaders before 0.1.0-alpha.13 matched the migration, so it stays for them.
+Each package is for one Rock major release, such as Rock 21, and serves every dot release of it (decision 52). Spark's rule is no model changes in a dot release. Its `package.json` records the major (`rock.major`, for example `21`), plus the exact Rock it was built and verified on (`rock.version`, for example `21.0.2`) and that Rock checkout's commit (`rock.commit`). The loader reads neither. The verify tool checks both against its checkout. Packages built before decision D-nomigration-1 record that Rock's newest migration (`rock.migration`) in place of the commit.
 
 A Rock database stores no version number. So the loader reads Rock's version the way Rock's own `VersionInfo` does, from the file version of `Rock.Version.dll`, with `RockVersionInfo`:
 
@@ -204,7 +204,7 @@ This is the index that is signed. The file itself wraps it, as the next section 
       "rockMajor": 21,
       "minimumLoaderVersion": "0.1.0-alpha.14",
       "rockVersion": "21.0.2",
-      "rockMigration": "202610141827486_CodeGenerated_20261014"
+      "rockMigration": "21.0.2"
     }
   ]
 }
@@ -227,7 +227,7 @@ This is the index that is signed. The file itself wraps it, as the next section 
 | `rockMajor` | The Rock major release the package is for (decision 52), the same as its `package.json`. Optional: an entry written before it counts as the major of its `rockVersion`. |
 | `minimumLoaderVersion` | The oldest loader that can load the package (decision 158), the same as its `package.json`. Optional: an entry written before it has no minimum. |
 | `rockVersion` | The exact Rock the package was built and verified on, the same value as its `package.json`. Required. |
-| `rockMigration` | That Rock's newest migration, from its `package.json`. This loader ignores it, and an entry may leave it out (decision 411). The release workflow still writes it, because loaders through 0.1.0-alpha.19 refuse an entry without it, and loaders before 0.1.0-alpha.13 match packages by it. |
+| `rockMigration` | A stand-in that holds `rockVersion` (decision D-nomigration-1). This loader ignores it, and an entry may leave it out (decision 411). The release workflow still writes it, because loaders through 0.1.0-alpha.19 refuse an entry without it. Since 0.1.0-alpha.13, no loader compares it with anything. Entries written before the stand-in hold that Rock's newest migration. The release stops writing it once Rock's develop branch ships loader 0.1.0-alpha.20 or later. |
 
 `SampleDataPackageIndexEntry.IsInstallableOn( rockVersion )` says whether this loader can install an entry on a Rock: the Rock is the entry's major release, and this loader is at least its minimum loader version. Rock's installer block shows, for each dataset, the newest entry that is installable, and the newest entry of all when none is.
 

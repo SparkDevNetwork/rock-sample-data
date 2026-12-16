@@ -1,6 +1,6 @@
 {
   "$comment": "Recorded by the verify tool (verify/README.md) from real loads of every dataset. Do not edit by hand: change the loader, then run the verify tool with --record-contract and review the diff.",
-  "recordedWith": "Rock 21.0.2 (202610141827486_CodeGenerated_20261014)",
+  "recordedWith": "Rock 21.0.2",
   "tables": {
     "AchievementAttempt": {
       "written": [

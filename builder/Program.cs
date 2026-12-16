@@ -24,7 +24,7 @@ using RockSampleData.Loader.Model;
     the loader CLI (loader-cli/) loads packages.
 
     Usage:
-      dotnet run -- [--dataset core-1|all] [--out <folder>] [--rock <Rock checkout>] [--rock-version 21.0.1] [--rock-migration <id>] [--profile sample-church] [--root <repository folder>]
+      dotnet run -- [--dataset core-1|all] [--out <folder>] [--rock <Rock checkout>] [--rock-version 21.0.1] [--rock-commit <hash>] [--profile sample-church] [--root <repository folder>]
       dotnet run -- --plan-cast-groups [--seed text] [--root <repository folder>]
       dotnet run -- --deliver-photos <batch.json> [--root <repository folder>]
 */
@@ -63,14 +63,14 @@ if ( options.TryGetValue( "deliver-photos", out var photoBatch ) )
 }
 
 // Otherwise, write packages. Every package is for one Rock major release (decision 52): the version,
-// whose first number is the major, and the newest migration come from a Rock checkout (--rock, or
-// ROCK_PATH), or are given directly.
+// whose first number is the major, and the commit come from a Rock checkout (--rock, or ROCK_PATH),
+// or are given directly.
 try
 {
     var rock = RockCheckout.Read(
         options.GetValueOrDefault( "rock" ) ?? Environment.GetEnvironmentVariable( "ROCK_PATH" ),
         options.GetValueOrDefault( "rock-version" ),
-        options.GetValueOrDefault( "rock-migration" ) );
+        options.GetValueOrDefault( "rock-commit" ) );
     var outputFolder = options.GetValueOrDefault( "out" ) ?? Path.Combine( root, "packages" );
     var profile = options.GetValueOrDefault( "profile", "sample-church" );
     var datasetOption = options.GetValueOrDefault( "dataset", "all" );
@@ -78,7 +78,7 @@ try
         ? Directory.GetFiles( Path.Combine( root, "datasets" ), "*.json" ).Select( Path.GetFileNameWithoutExtension ).OrderBy( k => k, StringComparer.Ordinal ).ToList()
         : new List<string> { datasetOption };
 
-    Console.WriteLine( $"Packing for Rock {rock.Version} (newest migration {rock.Migration})" );
+    Console.WriteLine( $"Packing for Rock {rock.Version} (commit {rock.Commit})" );
     foreach ( var dataset in datasets )
     {
         var (path, manifest) = PackageWriter.Write( root, dataset, profile, rock, outputFolder );
